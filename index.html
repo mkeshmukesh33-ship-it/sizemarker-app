@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -223,11 +224,16 @@
                         <span class="text-xs sm:text-sm font-bold text-slate-900">AI Auto-Remove Old Size Watermark</span>
                         <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700">⚡ Fast Parallel</span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500">फोटो पर पहले से लिखा पुराना साइज़ (M, L, XL, 6XL आदि) एक साथ तेज़ी से हटाकर नया साइज़ लिखें (लोगो/प्राइस सुरक्षित रहेंगे)</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">फोटो पर पहले से लिखा पुराना साइज़ (M, L, XL, M to 3XL आदि) एक साथ तेज़ी से हटाकर नया साइज़ लिखें (लोगो/प्राइस सुरक्षित रहेंगे)</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3 self-end sm:self-center shrink-0">
+            <div class="flex items-center gap-2 flex-wrap self-end sm:self-center shrink-0">
+                <!-- Free Gemini AI Key Setup Button -->
+                <button id="openAiKeyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100">
+                    <span id="aiKeyDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                    <span id="aiKeyBtnText">🔑 AI Key</span>
+                </button>
                 <button id="rescanAllBtn" type="button" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition cursor-pointer">
                     Scan All Now
                 </button>
@@ -385,6 +391,57 @@
         </button>
     </div>
 
+    <!-- ==================== FREE GEMINI AI KEY SETUP MODAL ==================== -->
+    <div id="aiKeyModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-indigo-50/70">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 text-base">🔑</div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">Free Gemini AI Key Setup</h3>
+                        <p class="text-[11px] sm:text-xs text-slate-500 truncate">APK में पुराना वॉटरमार्क ऑटो-रिमूव चालू करने के लिए</p>
+                    </div>
+                </div>
+                <button id="closeAiKeyModal" type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-xl transition cursor-pointer shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div id="aiKeyStatusBanner" class="p-3 rounded-xl border text-xs font-semibold bg-amber-50 border-amber-200 text-amber-800">
+                    APK में AI चलाने के लिए एक बार अपनी 100% फ्री Google AI Studio Key नीचे पेस्ट करें।
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wide">1 मिनट में फ्री Key कैसे लें? (कोई कार्ड नहीं)</h4>
+                    <ol class="text-xs text-slate-700 space-y-1.5 list-decimal list-inside">
+                        <li>नीचे बटन दबाकर <strong>Google AI Studio</strong> खोलें और अपने Gmail से लॉगिन करें।</li>
+                        <li><strong>"Create API key"</strong> पर टैप करें → बनी हुई Key (<code>AIza...</code>) कॉपी करें।</li>
+                        <li>यहाँ नीचे पेस्ट करके <strong>Save &amp; Test AI Key</strong> दबा दें (हमेशा के लिए सेव हो जाएगी)।</li>
+                    </ol>
+                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition">
+                        <span>🌐 Open Google AI Studio (Get Free Key)</span>
+                    </a>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="geminiApiKeyInput" class="block text-xs font-bold text-slate-700">Gemini API Key (AIza... से शुरू होती है)</label>
+                    <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500 font-mono">
+                    <div class="flex gap-2 pt-1">
+                        <button id="saveAiKeyBtn" type="button" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
+                            Save &amp; Test AI Key
+                        </button>
+                        <button id="removeAiKeyBtn" type="button" class="hidden py-2.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl transition cursor-pointer">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== REVERSE IMAGE SEARCH MODAL ==================== -->
     <div id="searchModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
         <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
@@ -527,7 +584,7 @@
 
                     <div class="flex flex-wrap gap-2 pt-1">
                         <button id="connectSupabaseBtn" type="button" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
-                            Save & Connect Cloud
+                            Save &amp; Connect Cloud
                         </button>
                         <button id="syncAllLocalBtn" type="button" class="hidden py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
                             Upload All Local to Cloud
@@ -548,7 +605,7 @@
                     <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside">
                         <li><a href="https://supabase.com" target="_blank" rel="noopener" class="text-indigo-600 font-bold underline">supabase.com</a> पर जाएं और Free अकाउंट बनाकर <strong>New Project</strong> बनाएं।</li>
                         <li>बाईं तरफ <strong>SQL Editor</strong> खोलें → नीचे दिया SQL कॉपी करके पेस्ट करें और <strong>Run</strong> दबाएं।</li>
-                        <li><strong>Project Settings → API</strong> से <strong>Project URL</strong> और <strong>anon / publishable key</strong> कॉपी करके ऊपर डालें और <strong>Save & Connect</strong> दबाएं।</li>
+                        <li><strong>Project Settings → API</strong> से <strong>Project URL</strong> और <strong>anon / publishable key</strong> कॉपी करके ऊपर डालें और <strong>Save &amp; Connect</strong> दबाएं।</li>
                     </ol>
                     <textarea id="supabaseSqlBox" readonly rows="8" class="w-full p-2.5 text-[11px] font-mono bg-slate-900 text-emerald-300 rounded-xl border border-slate-700 focus:outline-none">create table if not exists public.catalogs (
   id text primary key,
@@ -597,7 +654,7 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                     </div>
                     <div class="min-w-0 flex-1">
                         <h3 id="shareModalTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">Share to WhatsApp</h3>
-                        <p id="shareModalSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">1-Shot & Fast Queue Sharing</p>
+                        <p id="shareModalSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">1-Shot &amp; Fast Queue Sharing</p>
                     </div>
                 </div>
                 <button id="closeShareModal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer shrink-0">
@@ -693,14 +750,16 @@ create policy "Public delete catalog-images" on storage.objects for delete using
             const STANDARD_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL', '7XL', 'Free Size'];
             const ORDERED_RANGE_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL', '7XL'];
             const CHROME_SAFE_BATCH = 10;
-            const MAX_SHARE_DIM = 1280;      // WhatsApp-optimal HD resolution (much faster encoding)
-            const SHARE_JPEG_QUALITY = 0.85; // Crisp & fast for WhatsApp
-            const AI_CONCURRENCY = 5;        // Scan up to 5 photos simultaneously
-            const SHARE_CONCURRENCY = 4;     // Render 4 watermarked photos in parallel
+            const MAX_SHARE_DIM = 1280;
+            const SHARE_JPEG_QUALITY = 0.85;
+            const SHARE_CONCURRENCY = 4;
             const DB_NAME = 'CatalogSizeWatermarkDB';
             const DB_VERSION = 2;
             const STORE_NAME = 'catalogs';
-            const GEMINI_MODEL = 'gemini-3-flash-preview';
+            const GEMINI_KEY_STORAGE = 'sizemarker_gemini_api_key';
+            // Ordered fallback list: works with Free Google AI Studio keys & Gemini Canvas preview
+            const GEMINI_USER_KEY_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+            const GEMINI_PREVIEW_MODEL = 'gemini-3-flash-preview';
 
             // ==================== APPLICATION STATE ====================
             let db = null;
@@ -710,6 +769,7 @@ create policy "Public delete catalog-images" on storage.objects for delete using
             let items = [];
             let bulkSizes = [];
             let autoRemoveEnabled = true;
+            let userGeminiApiKey = '';
 
             let saveTimer = null;
             let activePreviewItemId = null;
@@ -720,7 +780,7 @@ create policy "Public delete catalog-images" on storage.objects for delete using
             let scanBatchTotal = 0;
             let scanBatchDone = 0;
 
-            // Fast Share Cache (avoids re-rendering unchanged items)
+            // Fast Share Cache
             const renderedShareCache = new Map();
 
             const shareState = {
@@ -776,6 +836,17 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 autoRemoveToggle: document.getElementById('autoRemoveToggle'),
                 autoRemoveLabel: document.getElementById('autoRemoveLabel'),
                 rescanAllBtn: document.getElementById('rescanAllBtn'),
+
+                // AI Key Setup Modal
+                openAiKeyBtn: document.getElementById('openAiKeyBtn'),
+                aiKeyDot: document.getElementById('aiKeyDot'),
+                aiKeyBtnText: document.getElementById('aiKeyBtnText'),
+                aiKeyModal: document.getElementById('aiKeyModal'),
+                closeAiKeyModal: document.getElementById('closeAiKeyModal'),
+                aiKeyStatusBanner: document.getElementById('aiKeyStatusBanner'),
+                geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
+                saveAiKeyBtn: document.getElementById('saveAiKeyBtn'),
+                removeAiKeyBtn: document.getElementById('removeAiKeyBtn'),
 
                 // Style Settings
                 toggleSettingsBtn: document.getElementById('toggleSettingsBtn'),
@@ -886,6 +957,10 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 }[m]));
             }
 
+            function sleep(ms) {
+                return new Promise(r => setTimeout(r, ms));
+            }
+
             let toastTimeout = null;
             function showToast(msg, duration = 2800) {
                 el.toastMsg.textContent = msg;
@@ -954,7 +1029,6 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 });
             }
 
-            // Fast image compression helper (used for AI detection & Supabase upload)
             async function compressImageSource(imgOrBlob, maxDim = 1024, quality = 0.8) {
                 const img = imgOrBlob instanceof Blob ? await loadImageFromBlob(imgOrBlob) : imgOrBlob;
                 let w = img.naturalWidth || img.width;
@@ -972,7 +1046,6 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 return await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', quality));
             }
 
-            // Generic parallel worker runner
             async function runParallelPool(list, concurrency, workerFn) {
                 const results = new Array(list.length);
                 let nextIdx = 0;
@@ -985,6 +1058,62 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 });
                 await Promise.all(workers);
                 return results;
+            }
+
+            // ==================== GEMINI AI KEY MANAGEMENT ====================
+            function loadGeminiKeyFromStorage() {
+                try {
+                    userGeminiApiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+                    el.geminiApiKeyInput.value = userGeminiApiKey;
+                } catch {
+                    userGeminiApiKey = '';
+                }
+                updateAiKeyUI();
+            }
+
+            function updateAiKeyUI() {
+                if (userGeminiApiKey) {
+                    el.openAiKeyBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+                    el.aiKeyDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+                    el.aiKeyBtnText.textContent = 'AI Ready ✓';
+                    el.aiKeyStatusBanner.className = 'p-3 rounded-xl border text-xs font-semibold bg-emerald-50 border-emerald-200 text-emerald-800';
+                    el.aiKeyStatusBanner.textContent = '✅ Free Gemini AI Key सेव है — अब APK में पुराना वॉटरमार्क ऑटोमैटिक हटेगा!';
+                    el.removeAiKeyBtn.classList.remove('hidden');
+                } else {
+                    el.openAiKeyBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
+                    el.aiKeyDot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+                    el.aiKeyBtnText.textContent = '🔑 AI Key';
+                    el.aiKeyStatusBanner.className = 'p-3 rounded-xl border text-xs font-semibold bg-amber-50 border-amber-200 text-amber-800';
+                    el.aiKeyStatusBanner.textContent = 'APK में AI चलाने के लिए एक बार अपनी 100% फ्री Google AI Studio Key नीचे पेस्ट करें।';
+                    el.removeAiKeyBtn.classList.add('hidden');
+                }
+            }
+
+            async function testGeminiApiKey(key) {
+                const payload = {
+                    contents: [{ parts: [{ text: 'Reply with OK' }] }],
+                    generationConfig: { maxOutputTokens: 8 }
+                };
+                let lastErr = 'Invalid API key';
+                for (const model of GEMINI_USER_KEY_MODELS) {
+                    try {
+                        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (resp.ok) return { ok: true, model };
+                        const errJson = await resp.json().catch(() => ({}));
+                        const msg = errJson?.error?.message || `HTTP ${resp.status}`;
+                        lastErr = msg;
+                        if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+                            if (/API key/i.test(msg)) return { ok: false, error: 'Invalid API Key — कृपया Google AI Studio से सही Key कॉपी करें' };
+                        }
+                    } catch (e) {
+                        lastErr = e.message || 'Network error';
+                    }
+                }
+                return { ok: false, error: lastErr };
             }
 
             // ==================== SMART RANGE & 2-LINE REGULAR/PLUS SIZE FORMATTER ====================
@@ -1273,14 +1402,12 @@ create policy "Public delete catalog-images" on storage.objects for delete using
 
             // ==================== FAST PARALLEL AI AUTO-REMOVE OLD SIZE WATERMARK ====================
             async function detectOldSizeBoxesWithGemini(imgEl) {
-                const apiKey = '';
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-                // Lightweight 768px JPEG for super-fast Gemini Vision detection
-                const smallBlob = await compressImageSource(imgEl, 768, 0.72);
+                const smallBlob = await compressImageSource(imgEl, 768, 0.75);
                 const b64 = await blobToBase64(smallBlob);
 
-                const prompt = `Detect ONLY overlaid clothing/product SIZE watermark badges or text labels (such as "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL", "7XL", "M to XXL", "Size: M, L, XL", "Free Size", "38, 40, 42") that were added on top of this catalog photo.
-STRICTLY IGNORE brand logos, shop names, prices (₹, Rs), phone numbers, or text printed on the garment itself.
+                const prompt = `Detect ONLY overlaid clothing/product SIZE watermark badges, pill boxes, or text labels (such as "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL", "7XL", "M to 3XL", "M to XXL", "M to 5XL", "3XL to 7XL", "Size: M, L, XL", "Free Size", "38, 40, 42") that were added on top of this catalog photo.
+IMPORTANT: Include the FULL background badge/pill/box behind the size text inside the bounding box so the entire badge is cleanly covered.
+STRICTLY IGNORE brand logos, shop names, prices (₹, Rs), phone numbers, or patterns printed on the garment itself.
 Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"label":""}]} where coordinates are normalized 0 to 1000. If no size watermark exists, return {"boxes":[]}.`;
 
                 const payload = {
@@ -1296,16 +1423,54 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     }
                 };
 
-                const resp = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!resp.ok) throw new Error(`AI HTTP ${resp.status}`);
-                const data = await resp.json();
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{"boxes":[]}';
-                const parsed = JSON.parse(rawText);
-                return Array.isArray(parsed.boxes) ? parsed.boxes : [];
+                const key = userGeminiApiKey;
+                const modelsToTry = key ? GEMINI_USER_KEY_MODELS : [GEMINI_PREVIEW_MODEL];
+                let lastError = null;
+
+                for (const model of modelsToTry) {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        let resp;
+                        try {
+                            resp = await fetch(url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                        } catch (netErr) {
+                            const err = new Error('NO_INTERNET');
+                            err.code = 'NO_INTERNET';
+                            throw err;
+                        }
+
+                        if (resp.ok) {
+                            const data = await resp.json();
+                            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{"boxes":[]}';
+                            const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                            const parsed = JSON.parse(cleanJson);
+                            return Array.isArray(parsed.boxes) ? parsed.boxes : [];
+                        }
+
+                        // Handle rate limit with brief backoff retry
+                        if (resp.status === 429 && attempt === 0) {
+                            await sleep(2200);
+                            continue;
+                        }
+
+                        if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+                            const err = new Error(key ? 'INVALID_KEY' : 'MISSING_KEY');
+                            err.code = key ? 'INVALID_KEY' : 'MISSING_KEY';
+                            throw err;
+                        }
+
+                        lastError = new Error(`HTTP_${resp.status}`);
+                        lastError.code = resp.status === 429 ? 'RATE_LIMIT' : `HTTP_${resp.status}`;
+                        break; // try next fallback model
+                    }
+                }
+
+                throw lastError || new Error('AI_UNAVAILABLE');
             }
 
             // Fast O(1)-per-pixel sliding-window box blur inpainting
@@ -1322,7 +1487,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 const data = imgData.data;
 
                 for (const box of boxes) {
-                    const pad = Math.max(4, Math.round(Math.min(w, h) * 0.008));
+                    const pad = Math.max(6, Math.round(Math.min(w, h) * 0.012));
                     const x0 = Math.max(1, Math.floor((box.xmin / 1000) * w) - pad);
                     const y0 = Math.max(1, Math.floor((box.ymin / 1000) * h) - pad);
                     const x1 = Math.min(w - 2, Math.ceil((box.xmax / 1000) * w) + pad);
@@ -1350,13 +1515,11 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                         }
                     }
 
-                    // 2-pass O(1) sliding-window separable box blur
                     const radius = Math.max(2, Math.min(10, Math.round(Math.min(bw, bh) * 0.08)));
                     const winSize = radius * 2 + 1;
                     const temp = new Float32Array(patch.length);
 
                     for (let pass = 0; pass < 2; pass++) {
-                        // Horizontal sliding sum
                         for (let y = 0; y < bh; y++) {
                             let sr = 0, sg = 0, sb = 0;
                             const rowStart = y * bw;
@@ -1380,7 +1543,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                                 sb += patch[ap + 2] - patch[rp + 2];
                             }
                         }
-                        // Vertical sliding sum
                         for (let x = 0; x < bw; x++) {
                             let sr = 0, sg = 0, sb = 0;
                             for (let k = -radius; k <= radius; k++) {
@@ -1405,7 +1567,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                         }
                     }
 
-                    // Feathered edge blending
                     const feather = Math.max(2, Math.min(8, Math.floor(Math.min(bw, bh) * 0.12)));
                     for (let y = 0; y < bh; y++) {
                         const dy = Math.min(y, bh - 1 - y);
@@ -1448,8 +1609,9 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
             }
 
             function pumpParallelScanPool() {
+                const maxWorkers = userGeminiApiKey ? 3 : 4;
                 updateScanQueueBadgeUI();
-                while (activeScanWorkers < AI_CONCURRENCY && scanQueue.length > 0) {
+                while (activeScanWorkers < maxWorkers && scanQueue.length > 0) {
                     const itemId = scanQueue.shift();
                     activeScanWorkers++;
                     updateScanQueueBadgeUI();
@@ -1471,6 +1633,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 if (!item) return;
 
                 item.scanStatus = 'scanning';
+                item.scanErrorCode = null;
                 updateCardScanUI(item);
 
                 try {
@@ -1491,8 +1654,9 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     }
                     if (item.cardCanvas) renderWatermarkedCanvas(item, item.cardCanvas, 640);
                 } catch (err) {
-                    console.warn('AI scan skipped/unavailable:', err);
+                    console.warn('AI scan issue:', err);
                     item.scanStatus = 'error';
+                    item.scanErrorCode = err?.code || 'ERROR';
                 }
                 updateCardScanUI(item);
             }
@@ -1767,7 +1931,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 return Array.from(map.values());
             }
 
-            // ==================== AUTO-SAVE LOGIC (LATEST-DATE OVERWRITE) ====================
+            // ==================== AUTO-SAVE LOGIC ====================
             function scheduleAutoSave(touchDate = true) {
                 if (items.length === 0) return;
                 if (touchDate) {
@@ -1879,6 +2043,8 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 const toggleBtn = card.querySelector('.toggle-clean-btn');
                 if (!badge || !toggleBtn) return;
 
+                badge.onclick = null;
+
                 if (item.scanStatus === 'scanning') {
                     badge.className = 'ai-status-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 animate-pulse';
                     badge.textContent = 'AI Scanning...';
@@ -1894,8 +2060,22 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     badge.textContent = 'No Old Size';
                     toggleBtn.classList.add('hidden');
                 } else if (item.scanStatus === 'error') {
-                    badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-                    badge.textContent = 'AI Skipped';
+                    const code = item.scanErrorCode;
+                    if (code === 'MISSING_KEY' || code === 'INVALID_KEY') {
+                        badge.className = 'ai-status-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer hover:bg-amber-200';
+                        badge.textContent = code === 'INVALID_KEY' ? '🔑 Invalid AI Key (Fix)' : '🔑 Add Free AI Key';
+                        badge.onclick = () => el.aiKeyModal.classList.remove('hidden');
+                    } else if (code === 'NO_INTERNET') {
+                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+                        badge.textContent = '📶 No Internet';
+                    } else if (code === 'RATE_LIMIT') {
+                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+                        badge.textContent = '⏳ Busy — Tap Re-scan';
+                    } else {
+                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 cursor-pointer';
+                        badge.textContent = 'AI Skipped (Tap Key)';
+                        badge.onclick = () => el.aiKeyModal.classList.remove('hidden');
+                    }
                     toggleBtn.classList.add('hidden');
                 } else {
                     badge.className = 'ai-status-badge hidden';
@@ -2058,7 +2238,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 if (items.length > 0) scheduleAutoSave(true);
             }
 
-            // ==================== UPLOAD HANDLER (PARALLEL DECODING) ====================
+            // ==================== UPLOAD HANDLER ====================
             async function handleFilesUpload(fileList) {
                 const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
                 if (files.length === 0) return;
@@ -2085,6 +2265,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                             hash: fp.hash,
                             colorVec: fp.colorVec,
                             scanStatus: 'idle',
+                            scanErrorCode: null,
                             detections: [],
                             cleanedBlob: null,
                             cleanedImgEl: null,
@@ -2211,7 +2392,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 const { Filesystem, Share } = window.Capacitor.Plugins;
                 const folder = 'wa_share_cache';
 
-                // Clear previous temp files from app cache
                 try {
                     await Filesystem.rmdir({ path: folder, directory: 'CACHE', recursive: true });
                 } catch {}
@@ -2324,7 +2504,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 shareState.preparedFiles = [];
                 shareState.sentBatches = new Set();
                 shareState.activeBatchIndex = 0;
-                // Native Android APK can share 30-50+ separate photos in 1 tap!
                 shareState.mode = isNative ? 'separate' : (inStock.length > CHROME_SAFE_BATCH ? 'grid' : 'separate');
 
                 el.shareModalTitle.textContent = `Share ${inStock.length} Photo${inStock.length > 1 ? 's' : ''} to WhatsApp`;
@@ -2395,7 +2574,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 const pageH = 297;
                 const margin = 8;
 
-                // Render data URLs in parallel first, then assemble PDF
                 let done = 0;
                 const renderedPages = await runParallelPool(sourceItems, SHARE_CONCURRENCY, async (it) => {
                     const tmp = document.createElement('canvas');
@@ -2430,7 +2608,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 shareState.prepTotal = shareState.sourceItems.length;
                 renderShareModalUI();
 
-                // Yield 1 frame so modal spinner paints immediately
                 await new Promise(r => requestAnimationFrame(r));
 
                 try {
@@ -2490,7 +2667,6 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     `;
                 } else {
                     const files = shareState.preparedFiles;
-                    // In Native Android APK, no 10-photo limit — always 1 single tap!
                     const batchCount = isNative ? 1 : Math.ceil(files.length / CHROME_SAFE_BATCH);
 
                     if (batchCount <= 1) {
@@ -2761,6 +2937,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                             hash: raw.hash || '',
                             colorVec: raw.colorVec || [],
                             scanStatus: raw.scanStatus || 'idle',
+                            scanErrorCode: null,
                             detections: raw.detections || [],
                             cleanedBlob,
                             cleanedImgEl,
@@ -2798,7 +2975,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
             async function handleReverseImageSearch(file) {
                 if (!file || !file.type.startsWith('image/')) return;
                 el.searchResultsContainer.classList.remove('hidden');
-                el.searchResultsContainer.innerHTML = '<p class="text-xs font-bold text-indigo-600 text-center py-6 animate-pulse">Searching across Local & Cloud catalogs...</p>';
+                el.searchResultsContainer.innerHTML = '<p class="text-xs font-bold text-indigo-600 text-center py-6 animate-pulse">Searching across Local &amp; Cloud catalogs...</p>';
 
                 try {
                     const queryImg = await loadImageFromBlob(file);
@@ -2932,6 +3109,46 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 el.newCatalogBtn.addEventListener('click', () => {
                     el.catalogsDrawer.classList.add('hidden');
                     startNewCatalog(true);
+                });
+
+                // AI Key Modal Events
+                el.openAiKeyBtn.addEventListener('click', () => el.aiKeyModal.classList.remove('hidden'));
+                el.closeAiKeyModal.addEventListener('click', () => el.aiKeyModal.classList.add('hidden'));
+                el.saveAiKeyBtn.addEventListener('click', async () => {
+                    const key = el.geminiApiKeyInput.value.trim();
+                    if (!key) {
+                        showToast('कृपया अपनी Gemini API Key पेस्ट करें');
+                        return;
+                    }
+                    el.saveAiKeyBtn.disabled = true;
+                    el.saveAiKeyBtn.textContent = 'Testing Key...';
+                    const res = await testGeminiApiKey(key);
+                    el.saveAiKeyBtn.disabled = false;
+                    el.saveAiKeyBtn.textContent = 'Save & Test AI Key';
+
+                    if (res.ok) {
+                        userGeminiApiKey = key;
+                        localStorage.setItem(GEMINI_KEY_STORAGE, key);
+                        updateAiKeyUI();
+                        el.aiKeyModal.classList.add('hidden');
+                        showToast(`✅ AI Key Connected (${res.model})!`);
+                        if (items.length > 0 && autoRemoveEnabled) {
+                            items.forEach(it => {
+                                if (it.scanStatus !== 'cleaned') enqueueItemScan(it.id);
+                            });
+                        }
+                    } else {
+                        el.aiKeyStatusBanner.className = 'p-3 rounded-xl border text-xs font-semibold bg-rose-50 border-rose-200 text-rose-700';
+                        el.aiKeyStatusBanner.textContent = `❌ ${res.error}`;
+                        showToast('AI Key टेस्ट फेल — सही Key चेक करें', 3500);
+                    }
+                });
+                el.removeAiKeyBtn.addEventListener('click', () => {
+                    userGeminiApiKey = '';
+                    el.geminiApiKeyInput.value = '';
+                    localStorage.removeItem(GEMINI_KEY_STORAGE);
+                    updateAiKeyUI();
+                    showToast('AI Key removed');
                 });
 
                 el.autoRemoveToggle.addEventListener('change', () => {
@@ -3128,6 +3345,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
             // ==================== BOOTSTRAP APP ====================
             async function initApp() {
                 el.catalogNameInput.value = catalogName;
+                loadGeminiKeyFromStorage();
                 syncStyleControlsUI();
                 renderBulkSizeChips();
                 bindEvents();
@@ -3148,3 +3366,4 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
     </script>
 </body>
 </html>
+```
