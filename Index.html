@@ -1,0 +1,3150 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="application-name" content="Sizemarker">
+    <meta name="apple-mobile-web-app-title" content="Sizemarker">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Sizemarker — Catalog Size Watermark</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- JSZip CDN for Bulk ZIP Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <!-- jsPDF CDN for 1-Shot PDF Catalog Sharing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Supabase JS v2 CDN for Cloud Database & Storage Sync -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Google Fonts: Inter + Noto Sans Devanagari -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '"Noto Sans Devanagari"', 'sans-serif'],
+                        badge: ['Inter', '"Noto Sans Devanagari"', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            overscroll-behavior-x: none;
+        }
+        input, textarea, select, button {
+            max-width: 100%;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .size-chip {
+            transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+            user-select: none;
+        }
+        .size-chip:active {
+            transform: scale(0.94);
+        }
+        input[type="range"] {
+            accent-color: #4f46e5;
+            touch-action: pan-y;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.55), 0 0 18px rgba(16, 185, 129, 0.45); }
+            50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.85), 0 0 26px rgba(16, 185, 129, 0.7); }
+        }
+        .matched-glow {
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+        .safe-bottom-bar {
+            padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen w-full max-w-full overflow-x-hidden flex flex-col font-sans pb-24 sm:pb-8">
+
+    <!-- ==================== NATIVE-APP STYLE STICKY HEADER ==================== -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs w-full max-w-full">
+        <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <!-- Row 1 (Mobile) / Left (Desktop): Brand + Editable Catalog Name + Quick Add/Clear -->
+            <div class="flex items-center justify-between gap-2 min-w-0 flex-1 w-full">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <div title="Sizemarker" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-md shrink-0">Sizemarker</span>
+                            <input id="catalogNameInput" type="text" value="Catalog" aria-label="Catalog Name" class="w-full min-w-0 font-bold text-slate-900 text-sm sm:text-base bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none truncate px-0.5 py-0" placeholder="Catalog Name">
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] text-slate-500 flex-wrap mt-0.5">
+                            <span class="whitespace-nowrap">Photos: <strong id="totalCountBadge" class="text-indigo-600">0</strong></span>
+                            <span id="oosCountBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px] whitespace-nowrap">0 OOS</span>
+                            <span class="text-slate-300">•</span>
+                            <span id="saveStatusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-600 whitespace-nowrap shrink-0">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Auto-Saved ✓
+                            </span>
+                            <span id="scanQueueBadge" class="hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[10px] whitespace-nowrap">
+                                <span class="w-2 h-2 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin"></span>
+                                <span id="scanQueueText">AI Scanning...</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Quick Add & Clear Icons -->
+                <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+                    <button id="mobileHeaderAddBtn" type="button" title="Add More Photos" class="hidden w-8 h-8 inline-flex items-center justify-center text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                    </button>
+                    <button id="mobileHeaderClearBtn" type="button" title="Clear All Photos" class="hidden w-8 h-8 inline-flex items-center justify-center text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 2 (Mobile: Clean 4-Column Icon+Label Bar) / Right (Desktop: Inline Buttons) -->
+            <div class="grid grid-cols-4 sm:flex sm:items-center sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0 pt-1.5 sm:pt-0 border-t border-slate-100 sm:border-t-0">
+                <!-- Image Search Button -->
+                <button id="openSearchBtn" type="button" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer min-w-0" title="Search Saved Catalogs by Photo">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span class="hidden md:inline whitespace-nowrap">Image Search</span>
+                    <span class="md:hidden leading-tight whitespace-nowrap">Search</span>
+                </button>
+
+                <!-- Saved Catalogs Button -->
+                <button id="openCatalogsBtn" type="button" class="relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                    </svg>
+                    <span class="leading-tight whitespace-nowrap">Saved</span>
+                    <span id="savedCatalogsCount" class="absolute top-1 right-1.5 sm:static px-1.5 py-0.5 bg-indigo-600 text-white text-[9px] sm:text-[10px] font-bold rounded-full leading-none shrink-0">0</span>
+                </button>
+
+                <!-- Supabase Cloud Sync Button -->
+                <button id="openCloudBtn" type="button" class="relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition cursor-pointer min-w-0" title="Supabase Cloud Sync Setup">
+                    <span id="cloudStatusDot" class="absolute top-1.5 right-2 sm:static w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                    </svg>
+                    <span id="cloudBtnText" class="leading-tight whitespace-nowrap">Cloud</span>
+                </button>
+
+                <!-- Quick New Catalog Button -->
+                <button id="headerNewCatalogBtn" type="button" title="New Catalog" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span class="leading-tight whitespace-nowrap">New</span>
+                </button>
+
+                <!-- Desktop-Only Add, Clear, Share & ZIP -->
+                <button id="addMoreBtn" type="button" class="hidden inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition cursor-pointer whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span>Add</span>
+                </button>
+
+                <button id="clearAllBtn" type="button" title="Clear All Photos" class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+
+                <button id="desktopShareBtn" type="button" disabled class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl shadow-sm transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5.016L2 22l5.156-1.359c1.484.812 3.156 1.25 4.875 1.25 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.109-1.344-5.141-4.5-5.297-4.703-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.312.625-.391.828-.391.203 0 .422.016.609.016.188 0 .453-.078.703.531.266.625.891 2.172.969 2.328.078.156.125.344.016.547-.109.203-.156.344-.312.516-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.312.828 1.375 1.781 2.219 1.219 1.094 2.25 1.438 2.563 1.594.312.156.5.125.688-.078.188-.203.781-.906.984-1.219.203-.312.422-.266.703-.156.281.109 1.797.844 2.109 1 .312.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+                    </svg>
+                    <span>WhatsApp</span>
+                </button>
+
+                <button id="desktopDownloadBtn" type="button" disabled class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl shadow-sm transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>ZIP</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
+    <input type="file" id="searchFileInput" accept="image/*" class="hidden">
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-7xl w-full max-w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-3.5 overflow-x-hidden">
+
+        <!-- AI AUTO-REMOVE OLD SIZE WATERMARK TOOLBAR -->
+        <section class="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 rounded-2xl border border-indigo-100 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600/10 text-indigo-700 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs sm:text-sm font-bold text-slate-900">AI Auto-Remove Old Size Watermark</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700">⚡ Fast Parallel</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-500">फोटो पर पहले से लिखा पुराना साइज़ (M, L, XL, 6XL आदि) एक साथ तेज़ी से हटाकर नया साइज़ लिखें (लोगो/प्राइस सुरक्षित रहेंगे)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 self-end sm:self-center shrink-0">
+                <button id="rescanAllBtn" type="button" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition cursor-pointer">
+                    Scan All Now
+                </button>
+                <label class="relative inline-flex items-center cursor-pointer select-none">
+                    <input type="checkbox" id="autoRemoveToggle" checked class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    <span id="autoRemoveLabel" class="ml-2 text-xs font-bold text-indigo-700">ON</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- 1. UPLOAD DROPZONE -->
+        <section id="uploadSection" class="bg-white rounded-2xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 transition-colors p-7 sm:p-11 text-center cursor-pointer shadow-sm">
+            <div class="max-w-md mx-auto space-y-3.5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">Upload Catalog Photos (कैटलॉग फोटो अपलोड करें)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Select 5, 10, 25, or 50+ product images at once — Sizemarker AI will auto-clean old sizes in parallel!</p>
+                </div>
+                <button type="button" class="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span>Choose from Gallery</span>
+                </button>
+                <p class="text-[11px] sm:text-xs text-slate-400">Auto-Saves Offline • Parallel AI Clean • Reverse Image Search • Fast 1-Shot WhatsApp Share</p>
+            </div>
+        </section>
+
+        <!-- 2. COLLAPSIBLE WATERMARK STYLE & BULK SIZE PANEL -->
+        <section id="settingsSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <button id="toggleSettingsBtn" type="button" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between bg-slate-50/70 hover:bg-slate-100/70 transition cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    <span class="font-bold text-slate-800 text-sm sm:text-base">Watermark Style & Bulk Sizes (वॉटरमार्क स्टाइल)</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
+                    <span id="settingsToggleText">Hide</span>
+                    <svg id="settingsChevron" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 transition-transform duration-200 rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </div>
+            </button>
+
+            <div id="settingsBody" class="p-4 sm:p-5 border-t border-slate-100 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                    <!-- Separator Selector (NO Prefix!) -->
+                    <div class="space-y-1.5 min-w-0">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide">Size Format & Separator</label>
+                        <div id="separatorGroup" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-sep=", " class="sep-btn py-2 px-1 text-[11px] sm:text-xs font-bold rounded-lg transition cursor-pointer font-badge truncate">M, L, XL</button>
+                            <button type="button" data-sep=" | " class="sep-btn py-2 px-1 text-[11px] sm:text-xs font-bold rounded-lg transition cursor-pointer font-badge truncate">M | L | XL</button>
+                            <button type="button" data-sep=" / " class="sep-btn py-2 px-1 text-[11px] sm:text-xs font-bold rounded-lg transition cursor-pointer font-badge truncate">M / L / XL</button>
+                        </div>
+                        <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-indigo-50/70 border border-indigo-100 rounded-xl cursor-pointer select-none">
+                            <span class="text-[11px] font-bold text-indigo-900">Smart Range (M to XXL)</span>
+                            <input type="checkbox" id="smartRangeToggle" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+                        </label>
+                        <p class="text-[11px] text-slate-400">Clean sizes only — no "Size:" prefix</p>
+                    </div>
+
+                    <!-- Position Selector (7 Positions) -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide">Position (जगह)</label>
+                        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1.5 rounded-xl">
+                            <button type="button" data-pos="top-left" class="pos-btn py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Top-L</button>
+                            <button type="button" data-pos="top-center" class="pos-btn py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Top-C</button>
+                            <button type="button" data-pos="top-right" class="pos-btn py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Top-R</button>
+                            <button type="button" data-pos="center" class="pos-btn col-span-3 py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Center (बीच में)</button>
+                            <button type="button" data-pos="bottom-left" class="pos-btn py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Bot-L</button>
+                            <button type="button" data-pos="bottom-center" class="pos-btn py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Bot-C</button>
+                            <button type="button" data-pos="bottom-right" class="pos-btn py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer">Bot-R</button>
+                        </div>
+                    </div>
+
+                    <!-- Font Size Slider -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <label for="fontSizeSlider" class="text-xs font-bold text-slate-600 uppercase tracking-wide">Font Size</label>
+                            <span id="fontSizeVal" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">4.0%</span>
+                        </div>
+                        <input type="range" id="fontSizeSlider" min="2.5" max="9" step="0.5" value="4" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer mt-2">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>Small</span>
+                            <span>Medium</span>
+                            <span>Large</span>
+                        </div>
+                    </div>
+
+                    <!-- Colors & Opacity -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide">Colors & Opacity</label>
+                        <div class="flex items-center gap-2.5">
+                            <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-xl cursor-pointer flex-1">
+                                <input type="color" id="textColorPicker" value="#FFFFFF" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent">
+                                <span>Text</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-xl cursor-pointer flex-1">
+                                <input type="color" id="bgColorPicker" value="#000000" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent">
+                                <span>Badge</span>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-2 pt-0.5">
+                            <span class="text-xs text-slate-500 shrink-0">Opacity:</span>
+                            <input type="range" id="bgOpacitySlider" min="0" max="100" step="5" value="75" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+                            <span id="bgOpacityVal" class="text-xs font-bold text-slate-700 w-9 text-right">75%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bulk Apply Sizes Helper Bar -->
+                <div class="pt-4 border-t border-slate-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-50/60 border border-indigo-100 rounded-xl p-3.5">
+                        <div class="space-y-2 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-indigo-900">Apply Sizes to All Photos:</span>
+                                <span class="text-[11px] text-indigo-600">(सभी फोटो पर एक साथ लगाएं)</span>
+                            </div>
+                            <div id="bulkSizeChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <button id="applyAllSizesBtn" type="button" class="shrink-0 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
+                            Apply to All
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. PER-IMAGE CARDS GRID -->
+        <section id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Dynamic image cards -->
+        </section>
+    </main>
+
+    <!-- ==================== MOBILE STICKY BOTTOM ACTION BAR ==================== -->
+    <div id="mobileActionBar" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 pt-2.5 safe-bottom-bar flex items-center gap-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] max-w-full">
+        <button id="mobileShareBtn" type="button" disabled class="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-sm transition cursor-pointer whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5.016L2 22l5.156-1.359c1.484.812 3.156 1.25 4.875 1.25 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.109-1.344-5.141-4.5-5.297-4.703-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.312.625-.391.828-.391.203 0 .422.016.609.016.188 0 .453-.078.703.531.266.625.891 2.172.969 2.328.078.156.125.344.016.547-.109.203-.156.344-.312.516-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.312.828 1.375 1.781 2.219 1.219 1.094 2.25 1.438 2.563 1.594.312.156.5.125.688-.078.188-.203.781-.906.984-1.219.203-.312.422-.266.703-.156.281.109 1.797.844 2.109 1 .312.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+            </svg>
+            <span class="truncate">WhatsApp Share</span>
+        </button>
+        <button id="mobileDownloadBtn" type="button" disabled class="shrink-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-sm transition cursor-pointer whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>ZIP</span>
+        </button>
+    </div>
+
+    <!-- ==================== REVERSE IMAGE SEARCH MODAL ==================== -->
+    <div id="searchModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-3.5 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">Reverse Image Search</h3>
+                        <p class="text-[11px] sm:text-xs text-slate-500 truncate">इमेज से सेव किया हुआ कैटलॉग खोजें</p>
+                    </div>
+                </div>
+                <button id="closeSearchModal" type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-xl transition cursor-pointer shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+                <div id="searchDropzone" class="border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+                    <div class="max-w-sm mx-auto space-y-2.5">
+                        <div class="w-12 h-12 mx-auto rounded-xl bg-white text-indigo-600 shadow-sm flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-800">Upload or Drop a Product Photo to Search</p>
+                        <p class="text-xs text-slate-500">WhatsApp से कंप्रेस की हुई या अलग साइज़ वॉटरमार्क वाली फोटो भी पहचान लेता है</p>
+                        <button type="button" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                            Select Photo (फोटो चुनें)
+                        </button>
+                    </div>
+                </div>
+
+                <div id="searchResultsContainer" class="hidden space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SAVED CATALOGS DRAWER MODAL ==================== -->
+    <div id="catalogsDrawer" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-3.5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">Saved Catalogs (सेव कैटलॉग)</h3>
+                    <p id="drawerCloudSubtitle" class="text-[11px] text-slate-500 truncate">ऑटो-सेव किए गए कैटलॉग (Local + Cloud)</p>
+                </div>
+                <button id="closeCatalogsDrawer" type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-3 border-b border-slate-100 bg-slate-50 space-y-2 shrink-0">
+                <div class="flex gap-2 w-full">
+                    <button id="newCatalogBtn" type="button" class="flex-1 min-w-0 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span class="truncate">New Catalog</span>
+                    </button>
+                    <button id="refreshCloudCatalogsBtn" type="button" class="hidden shrink-0 px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs rounded-xl transition cursor-pointer" title="Refresh from Supabase Cloud">
+                        ↻ Sync
+                    </button>
+                </div>
+
+                <!-- Date & Name Search + Oldest/Newest Sort -->
+                <div class="flex flex-col gap-2 w-full">
+                    <input type="text" id="catalogSearchInput" placeholder="Search by name or date (e.g. 08 Dec)..." class="w-full min-w-0 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-400">
+                    <div class="grid grid-cols-2 bg-slate-200/80 p-0.5 rounded-xl w-full">
+                        <button type="button" id="sortNewestBtn" class="py-1.5 text-[11px] font-bold rounded-lg bg-white text-indigo-700 shadow-xs transition cursor-pointer text-center">Newest First</button>
+                        <button type="button" id="sortOldestBtn" class="py-1.5 text-[11px] font-bold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer text-center">Oldest First</button>
+                    </div>
+                </div>
+
+                <!-- Storage Usage Meter -->
+                <div id="drawerStorageBox" class="bg-white border border-slate-200 rounded-xl px-3 py-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <span class="font-semibold text-slate-600 truncate">Storage (1 GB Free)</span>
+                        <span id="drawerStorageText" class="font-bold text-indigo-700 whitespace-nowrap shrink-0">0.0 / 1000 MB</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="drawerStorageBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 1%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="savedCatalogsList" class="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-2.5">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SUPABASE CLOUD SYNC SETUP MODAL ==================== -->
+    <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-3.5 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-emerald-50/60">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">Supabase Cloud Sync</h3>
+                        <p class="text-[11px] sm:text-xs text-slate-500 truncate">मल्टी-डिवाइस क्लाउड डेटाबेस (1 GB फ्री)</p>
+                    </div>
+                </div>
+                <button id="closeCloudModal" type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-xl transition cursor-pointer shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <div id="cloudStatusBanner" class="p-3 rounded-xl border text-xs flex items-center justify-between gap-2 bg-slate-50 border-slate-200 text-slate-700">
+                    <span id="cloudStatusBannerText" class="font-semibold">Not connected to Supabase Cloud (सिर्फ इस फोन में लोकल सेव हो रहा है)</span>
+                </div>
+
+                <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Step 2: Connect Your Supabase Project</h4>
+                    <div class="space-y-1">
+                        <label for="supabaseUrlInput" class="block text-xs font-semibold text-slate-700">Supabase Project URL</label>
+                        <input type="url" id="supabaseUrlInput" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="space-y-1">
+                        <label for="supabaseKeyInput" class="block text-xs font-semibold text-slate-700">Supabase Anon / Publishable Key</label>
+                        <input type="password" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="space-y-1">
+                        <label for="supabaseWorkspaceInput" class="block text-xs font-semibold text-slate-700">Shop / Team Code (दुकान का कोड — सभी फोन में एक जैसा रखें)</label>
+                        <input type="text" id="supabaseWorkspaceInput" value="my-shop" placeholder="e.g. my-shop" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button id="connectSupabaseBtn" type="button" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
+                            Save & Connect Cloud
+                        </button>
+                        <button id="syncAllLocalBtn" type="button" class="hidden py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
+                            Upload All Local to Cloud
+                        </button>
+                        <button id="disconnectSupabaseBtn" type="button" class="hidden py-2.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl transition cursor-pointer">
+                            Disconnect
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5 bg-indigo-50/50 p-3.5 sm:p-4 rounded-2xl border border-indigo-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Step 1: Free Supabase Setup</h4>
+                        <button id="copySqlBtn" type="button" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer shrink-0">
+                            Copy SQL Script
+                        </button>
+                    </div>
+                    <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside">
+                        <li><a href="https://supabase.com" target="_blank" rel="noopener" class="text-indigo-600 font-bold underline">supabase.com</a> पर जाएं और Free अकाउंट बनाकर <strong>New Project</strong> बनाएं।</li>
+                        <li>बाईं तरफ <strong>SQL Editor</strong> खोलें → नीचे दिया SQL कॉपी करके पेस्ट करें और <strong>Run</strong> दबाएं।</li>
+                        <li><strong>Project Settings → API</strong> से <strong>Project URL</strong> और <strong>anon / publishable key</strong> कॉपी करके ऊपर डालें और <strong>Save & Connect</strong> दबाएं।</li>
+                    </ol>
+                    <textarea id="supabaseSqlBox" readonly rows="8" class="w-full p-2.5 text-[11px] font-mono bg-slate-900 text-emerald-300 rounded-xl border border-slate-700 focus:outline-none">create table if not exists public.catalogs (
+  id text primary key,
+  workspace_id text not null default 'my-shop',
+  name text not null,
+  created_at bigint not null,
+  updated_at bigint not null,
+  style_settings jsonb default '{}'::jsonb,
+  items jsonb default '[]'::jsonb,
+  approx_size_bytes bigint default 0
+);
+
+grant usage on schema public to anon, authenticated;
+grant all on table public.catalogs to anon, authenticated;
+
+alter table public.catalogs enable row level security;
+drop policy if exists "Allow all catalogs" on public.catalogs;
+create policy "Allow all catalogs" on public.catalogs for all using (true) with check (true);
+
+insert into storage.buckets (id, name, public)
+values ('catalog-images', 'catalog-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Public read catalog-images" on storage.objects;
+create policy "Public read catalog-images" on storage.objects for select using (bucket_id = 'catalog-images');
+drop policy if exists "Public upload catalog-images" on storage.objects;
+create policy "Public upload catalog-images" on storage.objects for insert with check (bucket_id = 'catalog-images');
+drop policy if exists "Public update catalog-images" on storage.objects;
+create policy "Public update catalog-images" on storage.objects for update using (bucket_id = 'catalog-images');
+drop policy if exists "Public delete catalog-images" on storage.objects;
+create policy "Public delete catalog-images" on storage.objects for delete using (bucket_id = 'catalog-images');</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SMART SHARE / 1-SHOT SHARE MODAL ==================== -->
+    <div id="shareModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-4 pt-4 pb-3 flex items-start justify-between gap-2 border-b border-slate-100">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5.016L2 22l5.156-1.359c1.484.812 3.156 1.25 4.875 1.25 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.109-1.344-5.141-4.5-5.297-4.703-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.312.625-.391.828-.391.203 0 .422.016.609.016.188 0 .453-.078.703.531.266.625.891 2.172.969 2.328.078.156.125.344.016.547-.109.203-.156.344-.312.516-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.312.828 1.375 1.781 2.219 1.219 1.094 2.25 1.438 2.563 1.594.312.156.5.125.688-.078.188-.203.781-.906.984-1.219.203-.312.422-.266.703-.156.281.109 1.797.844 2.109 1 .312.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="shareModalTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">Share to WhatsApp</h3>
+                        <p id="shareModalSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">1-Shot & Fast Queue Sharing</p>
+                    </div>
+                </div>
+                <button id="closeShareModal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="shareModalBody" class="p-4 overflow-y-auto overflow-x-hidden space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- ==================== FULL PREVIEW MODAL ==================== -->
+    <div id="previewModal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="truncate">
+                    <h3 id="previewModalTitle" class="font-bold text-slate-800 text-sm sm:text-base truncate">Full Preview</h3>
+                    <p id="previewModalDims" class="text-xs text-slate-500"></p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="modalShareBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                        </svg>
+                        <span>Share</span>
+                    </button>
+                    <button id="modalDownloadBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span class="hidden sm:inline">Download</span>
+                    </button>
+                    <button id="closePreviewModal" type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center">
+                <canvas id="previewCanvas" class="max-w-full max-h-[74vh] object-contain rounded-lg shadow-md"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CONFIRM CLEAR ALL MODAL ==================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Clear All Photos?</h3>
+                <p class="text-sm text-slate-500 mt-1">Remove all photos from this catalog? (इस कैटलॉग की सभी फोटो हट जाएंगी)</p>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+                <button id="cancelClearBtn" type="button" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition cursor-pointer">Cancel</button>
+                <button id="confirmClearBtn" type="button" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl transition cursor-pointer">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PROGRESS OVERLAY ==================== -->
+    <div id="progressModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 mx-auto rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+            <div>
+                <h3 id="progressHeading" class="text-lg font-bold text-slate-900">Preparing Images...</h3>
+                <p id="progressText" class="text-sm font-medium text-indigo-600 mt-1">Processing 0 / 0...</p>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                <div id="progressBar" class="bg-indigo-600 h-full rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <p class="text-xs text-slate-400">Rendering high-resolution watermarked photos...</p>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg whitespace-nowrap max-w-[92vw] truncate">
+        <span id="toastMsg"></span>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        (() => {
+            'use strict';
+
+            // ==================== CONSTANTS & CONFIG ====================
+            const STANDARD_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL', '7XL', 'Free Size'];
+            const ORDERED_RANGE_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL', '7XL'];
+            const CHROME_SAFE_BATCH = 10;
+            const MAX_SHARE_DIM = 1280;      // WhatsApp-optimal HD resolution (much faster encoding)
+            const SHARE_JPEG_QUALITY = 0.85; // Crisp & fast for WhatsApp
+            const AI_CONCURRENCY = 5;        // Scan up to 5 photos simultaneously
+            const SHARE_CONCURRENCY = 4;     // Render 4 watermarked photos in parallel
+            const DB_NAME = 'CatalogSizeWatermarkDB';
+            const DB_VERSION = 2;
+            const STORE_NAME = 'catalogs';
+            const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+            // ==================== APPLICATION STATE ====================
+            let db = null;
+            let currentCatalogId = generateId('cat');
+            let currentCatalogCreatedAt = Date.now();
+            let catalogName = defaultCatalogName();
+            let items = [];
+            let bulkSizes = [];
+            let autoRemoveEnabled = true;
+
+            let saveTimer = null;
+            let activePreviewItemId = null;
+
+            // Parallel AI Scan Queue State
+            let scanQueue = [];
+            let activeScanWorkers = 0;
+            let scanBatchTotal = 0;
+            let scanBatchDone = 0;
+
+            // Fast Share Cache (avoids re-rendering unchanged items)
+            const renderedShareCache = new Map();
+
+            const shareState = {
+                sourceItems: [],
+                skippedOutOfStock: 0,
+                mode: 'separate',
+                preparedFiles: [],
+                sentBatches: new Set(),
+                activeBatchIndex: 0,
+                isPreparing: false,
+                prepDone: 0,
+                prepTotal: 0
+            };
+
+            // Supabase Cloud State
+            let supabaseClient = null;
+            let cloudConfig = { url: '', key: '', workspace: 'my-shop' };
+            let isCloudConnected = false;
+            let catalogSortOrder = 'newest';
+            let catalogFilterQuery = '';
+
+            const styleSettings = {
+                separator: ', ',
+                smartRange: true,
+                position: 'top-right',
+                fontSizePct: 4,
+                textColor: '#FFFFFF',
+                bgColor: '#000000',
+                bgOpacity: 75
+            };
+
+            // ==================== DOM REFERENCES ====================
+            const el = {
+                catalogNameInput: document.getElementById('catalogNameInput'),
+                totalCountBadge: document.getElementById('totalCountBadge'),
+                oosCountBadge: document.getElementById('oosCountBadge'),
+                saveStatusBadge: document.getElementById('saveStatusBadge'),
+                scanQueueBadge: document.getElementById('scanQueueBadge'),
+                scanQueueText: document.getElementById('scanQueueText'),
+                fileInput: document.getElementById('fileInput'),
+                searchFileInput: document.getElementById('searchFileInput'),
+                uploadSection: document.getElementById('uploadSection'),
+                addMoreBtn: document.getElementById('addMoreBtn'),
+                clearAllBtn: document.getElementById('clearAllBtn'),
+                mobileHeaderAddBtn: document.getElementById('mobileHeaderAddBtn'),
+                mobileHeaderClearBtn: document.getElementById('mobileHeaderClearBtn'),
+                headerNewCatalogBtn: document.getElementById('headerNewCatalogBtn'),
+                desktopShareBtn: document.getElementById('desktopShareBtn'),
+                desktopDownloadBtn: document.getElementById('desktopDownloadBtn'),
+                mobileShareBtn: document.getElementById('mobileShareBtn'),
+                mobileDownloadBtn: document.getElementById('mobileDownloadBtn'),
+                cardsGrid: document.getElementById('cardsGrid'),
+                autoRemoveToggle: document.getElementById('autoRemoveToggle'),
+                autoRemoveLabel: document.getElementById('autoRemoveLabel'),
+                rescanAllBtn: document.getElementById('rescanAllBtn'),
+
+                // Style Settings
+                toggleSettingsBtn: document.getElementById('toggleSettingsBtn'),
+                settingsBody: document.getElementById('settingsBody'),
+                settingsToggleText: document.getElementById('settingsToggleText'),
+                settingsChevron: document.getElementById('settingsChevron'),
+                sepBtns: document.querySelectorAll('.sep-btn'),
+                smartRangeToggle: document.getElementById('smartRangeToggle'),
+                posBtns: document.querySelectorAll('.pos-btn'),
+                fontSizeSlider: document.getElementById('fontSizeSlider'),
+                fontSizeVal: document.getElementById('fontSizeVal'),
+                textColorPicker: document.getElementById('textColorPicker'),
+                bgColorPicker: document.getElementById('bgColorPicker'),
+                bgOpacitySlider: document.getElementById('bgOpacitySlider'),
+                bgOpacityVal: document.getElementById('bgOpacityVal'),
+                bulkSizeChips: document.getElementById('bulkSizeChips'),
+                applyAllSizesBtn: document.getElementById('applyAllSizesBtn'),
+
+                // Modals
+                openSearchBtn: document.getElementById('openSearchBtn'),
+                searchModal: document.getElementById('searchModal'),
+                closeSearchModal: document.getElementById('closeSearchModal'),
+                searchDropzone: document.getElementById('searchDropzone'),
+                searchResultsContainer: document.getElementById('searchResultsContainer'),
+
+                openCatalogsBtn: document.getElementById('openCatalogsBtn'),
+                savedCatalogsCount: document.getElementById('savedCatalogsCount'),
+                catalogsDrawer: document.getElementById('catalogsDrawer'),
+                closeCatalogsDrawer: document.getElementById('closeCatalogsDrawer'),
+                drawerCloudSubtitle: document.getElementById('drawerCloudSubtitle'),
+                newCatalogBtn: document.getElementById('newCatalogBtn'),
+                refreshCloudCatalogsBtn: document.getElementById('refreshCloudCatalogsBtn'),
+                catalogSearchInput: document.getElementById('catalogSearchInput'),
+                sortNewestBtn: document.getElementById('sortNewestBtn'),
+                sortOldestBtn: document.getElementById('sortOldestBtn'),
+                drawerStorageText: document.getElementById('drawerStorageText'),
+                drawerStorageBar: document.getElementById('drawerStorageBar'),
+                savedCatalogsList: document.getElementById('savedCatalogsList'),
+
+                openCloudBtn: document.getElementById('openCloudBtn'),
+                cloudStatusDot: document.getElementById('cloudStatusDot'),
+                cloudBtnText: document.getElementById('cloudBtnText'),
+                cloudModal: document.getElementById('cloudModal'),
+                closeCloudModal: document.getElementById('closeCloudModal'),
+                cloudStatusBanner: document.getElementById('cloudStatusBanner'),
+                cloudStatusBannerText: document.getElementById('cloudStatusBannerText'),
+                supabaseUrlInput: document.getElementById('supabaseUrlInput'),
+                supabaseKeyInput: document.getElementById('supabaseKeyInput'),
+                supabaseWorkspaceInput: document.getElementById('supabaseWorkspaceInput'),
+                connectSupabaseBtn: document.getElementById('connectSupabaseBtn'),
+                syncAllLocalBtn: document.getElementById('syncAllLocalBtn'),
+                disconnectSupabaseBtn: document.getElementById('disconnectSupabaseBtn'),
+                copySqlBtn: document.getElementById('copySqlBtn'),
+                supabaseSqlBox: document.getElementById('supabaseSqlBox'),
+
+                shareModal: document.getElementById('shareModal'),
+                shareModalTitle: document.getElementById('shareModalTitle'),
+                shareModalSubtitle: document.getElementById('shareModalSubtitle'),
+                shareModalBody: document.getElementById('shareModalBody'),
+                closeShareModal: document.getElementById('closeShareModal'),
+
+                previewModal: document.getElementById('previewModal'),
+                previewModalTitle: document.getElementById('previewModalTitle'),
+                previewModalDims: document.getElementById('previewModalDims'),
+                previewCanvas: document.getElementById('previewCanvas'),
+                modalShareBtn: document.getElementById('modalShareBtn'),
+                modalDownloadBtn: document.getElementById('modalDownloadBtn'),
+                closePreviewModal: document.getElementById('closePreviewModal'),
+
+                confirmModal: document.getElementById('confirmModal'),
+                cancelClearBtn: document.getElementById('cancelClearBtn'),
+                confirmClearBtn: document.getElementById('confirmClearBtn'),
+
+                progressModal: document.getElementById('progressModal'),
+                progressHeading: document.getElementById('progressHeading'),
+                progressText: document.getElementById('progressText'),
+                progressBar: document.getElementById('progressBar'),
+
+                toast: document.getElementById('toast'),
+                toastMsg: document.getElementById('toastMsg')
+            };
+
+            // ==================== UTILITY HELPERS ====================
+            function generateId(prefix = 'id') {
+                return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            }
+
+            function defaultCatalogName() {
+                const d = new Date();
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                return `Catalog ${dd}-${mm}`;
+            }
+
+            function formatDateShort(ts) {
+                if (!ts) return '';
+                const d = new Date(ts);
+                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            function sanitizeFileName(name) {
+                return (name || 'catalog').replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 48);
+            }
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            let toastTimeout = null;
+            function showToast(msg, duration = 2800) {
+                el.toastMsg.textContent = msg;
+                el.toast.classList.remove('hidden');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => el.toast.classList.add('hidden'), duration);
+            }
+
+            function setSaveStatus(state, customText) {
+                if (state === 'saving') {
+                    el.saveStatusBadge.className = 'inline-flex items-center gap-1 font-medium text-amber-600 whitespace-nowrap shrink-0';
+                    el.saveStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> ' + (customText || 'Saving...');
+                } else if (state === 'cloud') {
+                    el.saveStatusBadge.className = 'inline-flex items-center gap-1 font-medium text-emerald-600 whitespace-nowrap shrink-0';
+                    el.saveStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Synced ✓';
+                } else if (state === 'error') {
+                    el.saveStatusBadge.className = 'inline-flex items-center gap-1 font-medium text-rose-600 whitespace-nowrap shrink-0';
+                    el.saveStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> ' + (customText || 'Local Only');
+                } else {
+                    el.saveStatusBadge.className = 'inline-flex items-center gap-1 font-medium text-emerald-600 whitespace-nowrap shrink-0';
+                    el.saveStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Auto-Saved ✓';
+                }
+            }
+
+            function showProgress(heading, text, pct) {
+                el.progressHeading.textContent = heading;
+                el.progressText.textContent = text;
+                el.progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+                el.progressModal.classList.remove('hidden');
+            }
+
+            function hideProgress() {
+                el.progressModal.classList.add('hidden');
+            }
+
+            function hexToRgba(hex, alphaPct) {
+                const clean = (hex || '#000000').replace('#', '');
+                const r = parseInt(clean.substring(0, 2), 16) || 0;
+                const g = parseInt(clean.substring(2, 4), 16) || 0;
+                const b = parseInt(clean.substring(4, 6), 16) || 0;
+                return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alphaPct / 100))})`;
+            }
+
+            function loadImageFromBlob(blob) {
+                return new Promise((resolve, reject) => {
+                    const url = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.onload = () => {
+                        URL.revokeObjectURL(url);
+                        resolve(img);
+                    };
+                    img.onerror = (err) => {
+                        URL.revokeObjectURL(url);
+                        reject(err);
+                    };
+                    img.src = url;
+                });
+            }
+
+            function blobToBase64(blob) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            }
+
+            // Fast image compression helper (used for AI detection & Supabase upload)
+            async function compressImageSource(imgOrBlob, maxDim = 1024, quality = 0.8) {
+                const img = imgOrBlob instanceof Blob ? await loadImageFromBlob(imgOrBlob) : imgOrBlob;
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (w > maxDim || h > maxDim) {
+                    const scale = maxDim / Math.max(w, h);
+                    w = Math.max(1, Math.round(w * scale));
+                    h = Math.max(1, Math.round(h * scale));
+                }
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                return await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', quality));
+            }
+
+            // Generic parallel worker runner
+            async function runParallelPool(list, concurrency, workerFn) {
+                const results = new Array(list.length);
+                let nextIdx = 0;
+                const workerCount = Math.min(concurrency, list.length);
+                const workers = Array.from({ length: workerCount }, async () => {
+                    while (nextIdx < list.length) {
+                        const i = nextIdx++;
+                        results[i] = await workerFn(list[i], i);
+                    }
+                });
+                await Promise.all(workers);
+                return results;
+            }
+
+            // ==================== SMART RANGE & 2-LINE REGULAR/PLUS SIZE FORMATTER ====================
+            function compressRangeGroup(groupSizes) {
+                if (!groupSizes || groupSizes.length === 0) return [];
+                if (!styleSettings.smartRange) return [...groupSizes];
+
+                const set = new Set(groupSizes);
+                const tokens = [];
+                let i = 0;
+                while (i < ORDERED_RANGE_SIZES.length) {
+                    if (!set.has(ORDERED_RANGE_SIZES[i])) {
+                        i++;
+                        continue;
+                    }
+                    const start = i;
+                    while (i + 1 < ORDERED_RANGE_SIZES.length && set.has(ORDERED_RANGE_SIZES[i + 1])) {
+                        i++;
+                    }
+                    const runLen = i - start + 1;
+                    if (runLen >= 3) {
+                        tokens.push(`${ORDERED_RANGE_SIZES[start]} to ${ORDERED_RANGE_SIZES[i]}`);
+                    } else {
+                        for (let k = start; k <= i; k++) {
+                            tokens.push(ORDERED_RANGE_SIZES[k]);
+                        }
+                    }
+                    i++;
+                }
+                return tokens;
+            }
+
+            function formatWatermarkLines(sizesArr, customText) {
+                const selectedSet = new Set(sizesArr || []);
+                const selectedOrdered = ORDERED_RANGE_SIZES.filter(s => selectedSet.has(s));
+
+                const regularBase = ['S', 'M', 'L', 'XL', 'XXL'];
+                const plusBase = ['4XL', '5XL', '6XL', '7XL'];
+
+                const hasXXL = selectedSet.has('XXL');
+                const has3XL = selectedSet.has('3XL');
+                const has4XL = selectedSet.has('4XL');
+                const hasAnyPlus = plusBase.some(s => selectedSet.has(s));
+
+                let isSingleContiguousAll = false;
+                if (styleSettings.smartRange && selectedOrdered.length >= 3 && hasXXL && has3XL && has4XL) {
+                    const firstIdx = ORDERED_RANGE_SIZES.indexOf(selectedOrdered[0]);
+                    const lastIdx = ORDERED_RANGE_SIZES.indexOf(selectedOrdered[selectedOrdered.length - 1]);
+                    if (lastIdx - firstIdx + 1 === selectedOrdered.length) {
+                        isSingleContiguousAll = true;
+                    }
+                }
+
+                let line1Tokens = [];
+                let line2Tokens = [];
+
+                if (isSingleContiguousAll) {
+                    line1Tokens = [`${selectedOrdered[0]} to ${selectedOrdered[selectedOrdered.length - 1]}`];
+                } else {
+                    const line1Sizes = regularBase.filter(s => selectedSet.has(s));
+                    const line2Sizes = plusBase.filter(s => selectedSet.has(s));
+
+                    if (has3XL) {
+                        if ((hasXXL && !has4XL) || !hasAnyPlus) {
+                            line1Sizes.push('3XL');
+                        } else {
+                            line2Sizes.unshift('3XL');
+                        }
+                    }
+
+                    line1Tokens = compressRangeGroup(line1Sizes);
+                    line2Tokens = compressRangeGroup(line2Sizes);
+                }
+
+                const extraTokens = [];
+                if (selectedSet.has('Free Size')) extraTokens.push('Free Size');
+                const cleanCustom = (customText || '').trim();
+                if (cleanCustom) {
+                    cleanCustom.split(',').map(p => p.trim()).filter(Boolean).forEach(p => extraTokens.push(p));
+                }
+
+                if (extraTokens.length > 0) {
+                    if (line2Tokens.length > 0) {
+                        line2Tokens.push(...extraTokens);
+                    } else if (line1Tokens.length === 0 || line1Tokens.length + extraTokens.length <= 3) {
+                        line1Tokens.push(...extraTokens);
+                    } else {
+                        line2Tokens.push(...extraTokens);
+                    }
+                }
+
+                const lines = [];
+                if (line1Tokens.length > 0) lines.push(line1Tokens.join(styleSettings.separator));
+                if (line2Tokens.length > 0) lines.push(line2Tokens.join(styleSettings.separator));
+                return lines;
+            }
+
+            // ==================== CANVAS WATERMARK RENDERER ====================
+            function getActiveImageForItem(item) {
+                if (item.useCleaned && item.cleanedImgEl) return item.cleanedImgEl;
+                return item.imgEl;
+            }
+
+            function renderWatermarkedCanvas(item, targetCanvas, maxDim = null) {
+                const img = getActiveImageForItem(item);
+                if (!img) return;
+
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (maxDim && (w > maxDim || h > maxDim)) {
+                    const scale = maxDim / Math.max(w, h);
+                    w = Math.round(w * scale);
+                    h = Math.round(h * scale);
+                }
+
+                targetCanvas.width = w;
+                targetCanvas.height = h;
+                const ctx = targetCanvas.getContext('2d');
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                if (item.outOfStock) {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+                    ctx.fillRect(0, 0, w, h);
+                    const bandH = Math.max(36, Math.round(h * 0.13));
+                    const bandY = Math.round((h - bandH) / 2);
+                    ctx.fillStyle = 'rgba(225, 29, 72, 0.92)';
+                    ctx.fillRect(0, bandY, w, bandH);
+                    const oosFontSize = Math.max(16, Math.round(bandH * 0.52));
+                    ctx.font = `800 ${oosFontSize}px Inter, "Noto Sans Devanagari", sans-serif`;
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('OUT OF STOCK', w / 2, bandY + bandH / 2);
+                    ctx.restore();
+                    return;
+                }
+
+                const lines = formatWatermarkLines(item.sizes, item.customText);
+                if (lines.length === 0) return;
+
+                const shortSide = Math.min(w, h);
+                let fontSize = Math.max(14, Math.round(shortSide * (styleSettings.fontSizePct / 100)));
+                const fontFamily = 'Inter, "Noto Sans Devanagari", sans-serif';
+
+                ctx.save();
+                ctx.font = `800 ${fontSize}px ${fontFamily}`;
+
+                const maxAllowedTextW = w * 0.84;
+                let maxLineW = Math.max(...lines.map(line => ctx.measureText(line).width));
+                if (maxLineW > maxAllowedTextW && maxLineW > 0) {
+                    fontSize = Math.max(12, Math.floor(fontSize * (maxAllowedTextW / maxLineW)));
+                    ctx.font = `800 ${fontSize}px ${fontFamily}`;
+                    maxLineW = Math.max(...lines.map(line => ctx.measureText(line).width));
+                }
+
+                const padX = Math.round(fontSize * 0.55);
+                const padY = Math.round(fontSize * 0.38);
+                const lineHeight = Math.round(fontSize * 1.28);
+                const boxW = Math.round(maxLineW + padX * 2);
+                const boxH = Math.round(lines.length * lineHeight + padY * 2 - (lineHeight - fontSize) * 0.35);
+                const margin = Math.max(10, Math.round(shortSide * 0.025));
+
+                let boxX = margin;
+                let boxY = margin;
+                switch (styleSettings.position) {
+                    case 'top-left':
+                        boxX = margin; boxY = margin; break;
+                    case 'top-center':
+                        boxX = Math.round((w - boxW) / 2); boxY = margin; break;
+                    case 'top-right':
+                        boxX = w - boxW - margin; boxY = margin; break;
+                    case 'center':
+                        boxX = Math.round((w - boxW) / 2); boxY = Math.round((h - boxH) / 2); break;
+                    case 'bottom-left':
+                        boxX = margin; boxY = h - boxH - margin; break;
+                    case 'bottom-center':
+                        boxX = Math.round((w - boxW) / 2); boxY = h - boxH - margin; break;
+                    case 'bottom-right':
+                        boxX = w - boxW - margin; boxY = h - boxH - margin; break;
+                    default:
+                        boxX = w - boxW - margin; boxY = margin;
+                }
+
+                const radius = Math.min(Math.round(fontSize * 0.36), Math.round(boxH / 2));
+                if (styleSettings.bgOpacity > 0) {
+                    ctx.fillStyle = hexToRgba(styleSettings.bgColor, styleSettings.bgOpacity);
+                    ctx.beginPath();
+                    ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = styleSettings.textColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (styleSettings.bgOpacity < 25) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+                    ctx.shadowBlur = Math.max(3, Math.round(fontSize * 0.14));
+                }
+
+                const centerX = boxX + boxW / 2;
+                const firstLineY = boxY + padY + fontSize * 0.52;
+                for (let i = 0; i < lines.length; i++) {
+                    ctx.fillText(lines[i], centerX, firstLineY + i * lineHeight);
+                }
+                ctx.restore();
+            }
+
+            function getItemRenderSignature(item, maxDim) {
+                return `${item.id}|${maxDim}|${item.useCleaned ? 'C' : 'O'}|${item.outOfStock ? '1' : '0'}|${(item.sizes || []).join(',')}|${item.customText || ''}|${JSON.stringify(styleSettings)}`;
+            }
+
+            function rerenderAllCards() {
+                renderedShareCache.clear();
+                for (const item of items) {
+                    if (item.cardCanvas) {
+                        renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                    }
+                }
+                if (activePreviewItemId && !el.previewModal.classList.contains('hidden')) {
+                    const activeItem = items.find(i => i.id === activePreviewItemId);
+                    if (activeItem) renderWatermarkedCanvas(activeItem, el.previewCanvas, 1600);
+                }
+            }
+
+            // ==================== PERCEPTUAL HASH & COLOR FINGERPRINT (REVERSE IMAGE SEARCH) ====================
+            function computeFingerprintFromImage(img) {
+                const cHash = document.createElement('canvas');
+                cHash.width = 9;
+                cHash.height = 8;
+                const ctxH = cHash.getContext('2d', { willReadFrequently: true });
+                ctxH.drawImage(img, 0, 0, 9, 8);
+                const d = ctxH.getImageData(0, 0, 9, 8).data;
+                let hash = '';
+                for (let y = 0; y < 8; y++) {
+                    for (let x = 0; x < 8; x++) {
+                        const i1 = (y * 9 + x) * 4;
+                        const i2 = (y * 9 + x + 1) * 4;
+                        const g1 = d[i1] * 0.299 + d[i1 + 1] * 0.587 + d[i1 + 2] * 0.114;
+                        const g2 = d[i2] * 0.299 + d[i2 + 1] * 0.587 + d[i2 + 2] * 0.114;
+                        hash += g1 > g2 ? '1' : '0';
+                    }
+                }
+
+                const cCol = document.createElement('canvas');
+                cCol.width = 4;
+                cCol.height = 4;
+                const ctxC = cCol.getContext('2d', { willReadFrequently: true });
+                const iw = img.naturalWidth || img.width;
+                const ih = img.naturalHeight || img.height;
+                const sx = Math.round(iw * 0.08);
+                const sy = Math.round(ih * 0.08);
+                const sw = Math.max(1, Math.round(iw * 0.84));
+                const sh = Math.max(1, Math.round(ih * 0.84));
+                ctxC.drawImage(img, sx, sy, sw, sh, 0, 0, 4, 4);
+                const cd = ctxC.getImageData(0, 0, 4, 4).data;
+                const colorVec = [];
+                for (let i = 0; i < cd.length; i += 4) {
+                    colorVec.push(cd[i], cd[i + 1], cd[i + 2]);
+                }
+                return { hash, colorVec };
+            }
+
+            function compareFingerprints(fp1, fp2) {
+                if (!fp1 || !fp2 || !fp1.hash || !fp2.hash) return 0;
+                let sameBits = 0;
+                const len = Math.min(fp1.hash.length, fp2.hash.length);
+                for (let i = 0; i < len; i++) {
+                    if (fp1.hash[i] === fp2.hash[i]) sameBits++;
+                }
+                const hashSim = (sameBits / len) * 100;
+
+                let colorSim = hashSim;
+                if (Array.isArray(fp1.colorVec) && Array.isArray(fp2.colorVec) && fp1.colorVec.length === fp2.colorVec.length) {
+                    let diffSum = 0;
+                    for (let i = 0; i < fp1.colorVec.length; i++) {
+                        diffSum += Math.abs(fp1.colorVec[i] - fp2.colorVec[i]);
+                    }
+                    const avgDiff = diffSum / fp1.colorVec.length;
+                    colorSim = Math.max(0, (1 - avgDiff / 255) * 100);
+                }
+
+                return Math.round(hashSim * 0.58 + colorSim * 0.42);
+            }
+
+            // ==================== FAST PARALLEL AI AUTO-REMOVE OLD SIZE WATERMARK ====================
+            async function detectOldSizeBoxesWithGemini(imgEl) {
+                const apiKey = '';
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+                // Lightweight 768px JPEG for super-fast Gemini Vision detection
+                const smallBlob = await compressImageSource(imgEl, 768, 0.72);
+                const b64 = await blobToBase64(smallBlob);
+
+                const prompt = `Detect ONLY overlaid clothing/product SIZE watermark badges or text labels (such as "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL", "7XL", "M to XXL", "Size: M, L, XL", "Free Size", "38, 40, 42") that were added on top of this catalog photo.
+STRICTLY IGNORE brand logos, shop names, prices (₹, Rs), phone numbers, or text printed on the garment itself.
+Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"label":""}]} where coordinates are normalized 0 to 1000. If no size watermark exists, return {"boxes":[]}.`;
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: 'image/jpeg', data: b64 } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        temperature: 0.1
+                    }
+                };
+
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) throw new Error(`AI HTTP ${resp.status}`);
+                const data = await resp.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{"boxes":[]}';
+                const parsed = JSON.parse(rawText);
+                return Array.isArray(parsed.boxes) ? parsed.boxes : [];
+            }
+
+            // Fast O(1)-per-pixel sliding-window box blur inpainting
+            async function inpaintBoxesOnImage(img, boxes) {
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0, w, h);
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const data = imgData.data;
+
+                for (const box of boxes) {
+                    const pad = Math.max(4, Math.round(Math.min(w, h) * 0.008));
+                    const x0 = Math.max(1, Math.floor((box.xmin / 1000) * w) - pad);
+                    const y0 = Math.max(1, Math.floor((box.ymin / 1000) * h) - pad);
+                    const x1 = Math.min(w - 2, Math.ceil((box.xmax / 1000) * w) + pad);
+                    const y1 = Math.min(h - 2, Math.ceil((box.ymax / 1000) * h) + pad);
+                    const bw = x1 - x0;
+                    const bh = y1 - y0;
+                    if (bw < 4 || bh < 4) continue;
+
+                    const patch = new Float32Array(bw * bh * 3);
+                    for (let y = 0; y < bh; y++) {
+                        const ty = y / Math.max(1, bh - 1);
+                        const invTy = 1 - ty;
+                        const rowOff = (y0 + y) * w;
+                        const lIdx = (rowOff + (x0 - 1)) * 4;
+                        const rIdx = (rowOff + (x1 + 1)) * 4;
+                        for (let x = 0; x < bw; x++) {
+                            const tx = x / Math.max(1, bw - 1);
+                            const invTx = 1 - tx;
+                            const tIdx = ((y0 - 1) * w + (x0 + x)) * 4;
+                            const bIdx = ((y1 + 1) * w + (x0 + x)) * 4;
+                            const p = (y * bw + x) * 3;
+                            patch[p]     = ((data[lIdx] * invTx + data[rIdx] * tx) + (data[tIdx] * invTy + data[bIdx] * ty)) * 0.5;
+                            patch[p + 1] = ((data[lIdx + 1] * invTx + data[rIdx + 1] * tx) + (data[tIdx + 1] * invTy + data[bIdx + 1] * ty)) * 0.5;
+                            patch[p + 2] = ((data[lIdx + 2] * invTx + data[rIdx + 2] * tx) + (data[tIdx + 2] * invTy + data[bIdx + 2] * ty)) * 0.5;
+                        }
+                    }
+
+                    // 2-pass O(1) sliding-window separable box blur
+                    const radius = Math.max(2, Math.min(10, Math.round(Math.min(bw, bh) * 0.08)));
+                    const winSize = radius * 2 + 1;
+                    const temp = new Float32Array(patch.length);
+
+                    for (let pass = 0; pass < 2; pass++) {
+                        // Horizontal sliding sum
+                        for (let y = 0; y < bh; y++) {
+                            let sr = 0, sg = 0, sb = 0;
+                            const rowStart = y * bw;
+                            for (let k = -radius; k <= radius; k++) {
+                                const cx = Math.max(0, Math.min(bw - 1, k));
+                                const p = (rowStart + cx) * 3;
+                                sr += patch[p]; sg += patch[p + 1]; sb += patch[p + 2];
+                            }
+                            for (let x = 0; x < bw; x++) {
+                                const dst = (rowStart + x) * 3;
+                                temp[dst] = sr / winSize;
+                                temp[dst + 1] = sg / winSize;
+                                temp[dst + 2] = sb / winSize;
+
+                                const remX = Math.max(0, x - radius);
+                                const addX = Math.min(bw - 1, x + radius + 1);
+                                const rp = (rowStart + remX) * 3;
+                                const ap = (rowStart + addX) * 3;
+                                sr += patch[ap] - patch[rp];
+                                sg += patch[ap + 1] - patch[rp + 1];
+                                sb += patch[ap + 2] - patch[rp + 2];
+                            }
+                        }
+                        // Vertical sliding sum
+                        for (let x = 0; x < bw; x++) {
+                            let sr = 0, sg = 0, sb = 0;
+                            for (let k = -radius; k <= radius; k++) {
+                                const cy = Math.max(0, Math.min(bh - 1, k));
+                                const p = (cy * bw + x) * 3;
+                                sr += temp[p]; sg += temp[p + 1]; sb += temp[p + 2];
+                            }
+                            for (let y = 0; y < bh; y++) {
+                                const dst = (y * bw + x) * 3;
+                                patch[dst] = sr / winSize;
+                                patch[dst + 1] = sg / winSize;
+                                patch[dst + 2] = sb / winSize;
+
+                                const remY = Math.max(0, y - radius);
+                                const addY = Math.min(bh - 1, y + radius + 1);
+                                const rp = (remY * bw + x) * 3;
+                                const ap = (addY * bw + x) * 3;
+                                sr += temp[ap] - temp[rp];
+                                sg += temp[ap + 1] - temp[rp + 1];
+                                sb += temp[ap + 2] - temp[rp + 2];
+                            }
+                        }
+                    }
+
+                    // Feathered edge blending
+                    const feather = Math.max(2, Math.min(8, Math.floor(Math.min(bw, bh) * 0.12)));
+                    for (let y = 0; y < bh; y++) {
+                        const dy = Math.min(y, bh - 1 - y);
+                        const dstRow = (y0 + y) * w;
+                        for (let x = 0; x < bw; x++) {
+                            const dx = Math.min(x, bw - 1 - x);
+                            const edgeDist = Math.min(dx, dy);
+                            const alpha = edgeDist < feather ? (edgeDist + 1) / (feather + 1) : 1;
+                            const invAlpha = 1 - alpha;
+                            const dst = (dstRow + x0 + x) * 4;
+                            const src = (y * bw + x) * 3;
+                            data[dst]     = Math.round(data[dst] * invAlpha + patch[src] * alpha);
+                            data[dst + 1] = Math.round(data[dst + 1] * invAlpha + patch[src + 1] * alpha);
+                            data[dst + 2] = Math.round(data[dst + 2] * invAlpha + patch[src + 2] * alpha);
+                        }
+                    }
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+                return await new Promise(res => canvas.toBlob(b => res(b), 'image/jpeg', 0.9));
+            }
+
+            function updateScanQueueBadgeUI() {
+                if (activeScanWorkers > 0 || scanQueue.length > 0) {
+                    el.scanQueueBadge.classList.remove('hidden');
+                    el.scanQueueText.textContent = `AI Cleaning ${scanBatchDone}/${scanBatchTotal} (${activeScanWorkers} parallel)`;
+                } else {
+                    el.scanQueueBadge.classList.add('hidden');
+                    scanBatchTotal = 0;
+                    scanBatchDone = 0;
+                }
+            }
+
+            function enqueueItemScan(itemId) {
+                if (!scanQueue.includes(itemId)) {
+                    scanQueue.push(itemId);
+                    scanBatchTotal++;
+                }
+                pumpParallelScanPool();
+            }
+
+            function pumpParallelScanPool() {
+                updateScanQueueBadgeUI();
+                while (activeScanWorkers < AI_CONCURRENCY && scanQueue.length > 0) {
+                    const itemId = scanQueue.shift();
+                    activeScanWorkers++;
+                    updateScanQueueBadgeUI();
+                    runSingleItemScan(itemId).finally(() => {
+                        activeScanWorkers--;
+                        scanBatchDone++;
+                        updateScanQueueBadgeUI();
+                        if (scanQueue.length > 0) {
+                            pumpParallelScanPool();
+                        } else if (activeScanWorkers === 0) {
+                            scheduleAutoSave(false);
+                        }
+                    });
+                }
+            }
+
+            async function runSingleItemScan(itemId) {
+                const item = items.find(i => i.id === itemId);
+                if (!item) return;
+
+                item.scanStatus = 'scanning';
+                updateCardScanUI(item);
+
+                try {
+                    const boxes = await detectOldSizeBoxesWithGemini(item.imgEl);
+                    item.detections = boxes;
+                    if (boxes.length > 0) {
+                        const cleanedBlob = await inpaintBoxesOnImage(item.imgEl, boxes);
+                        item.cleanedBlob = cleanedBlob;
+                        item.cleanedImgEl = await loadImageFromBlob(cleanedBlob);
+                        item.useCleaned = true;
+                        item.scanStatus = 'cleaned';
+                        renderedShareCache.delete(item.id);
+                    } else {
+                        item.cleanedBlob = null;
+                        item.cleanedImgEl = null;
+                        item.useCleaned = false;
+                        item.scanStatus = 'none';
+                    }
+                    if (item.cardCanvas) renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                } catch (err) {
+                    console.warn('AI scan skipped/unavailable:', err);
+                    item.scanStatus = 'error';
+                }
+                updateCardScanUI(item);
+            }
+
+            // ==================== INDEXEDDB (LOCAL OFFLINE STORAGE) ====================
+            function openDatabase() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(DB_NAME, DB_VERSION);
+                    req.onupgradeneeded = (e) => {
+                        const database = e.target.result;
+                        if (!database.objectStoreNames.contains(STORE_NAME)) {
+                            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            function dbGetAllCatalogs() {
+                return new Promise((resolve, reject) => {
+                    if (!db) return resolve([]);
+                    const tx = db.transaction(STORE_NAME, 'readonly');
+                    const req = tx.objectStore(STORE_NAME).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            function dbSaveCatalog(record) {
+                return new Promise((resolve, reject) => {
+                    if (!db) return resolve();
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).put(record);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            }
+
+            function dbDeleteCatalog(id) {
+                return new Promise((resolve, reject) => {
+                    if (!db) return resolve();
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).delete(id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            }
+
+            // ==================== SUPABASE CLOUD SYNC ====================
+            function loadCloudConfigFromStorage() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('catalog_supabase_cfg') || 'null');
+                    if (saved && saved.url && saved.key) {
+                        cloudConfig = {
+                            url: saved.url.trim().replace(/\/+$/, ''),
+                            key: saved.key.trim(),
+                            workspace: (saved.workspace || 'my-shop').trim()
+                        };
+                        el.supabaseUrlInput.value = cloudConfig.url;
+                        el.supabaseKeyInput.value = cloudConfig.key;
+                        el.supabaseWorkspaceInput.value = cloudConfig.workspace;
+                        initSupabaseClient(false);
+                    }
+                } catch {}
+            }
+
+            async function initSupabaseClient(showFeedback = true) {
+                if (!cloudConfig.url || !cloudConfig.key || !window.supabase) return false;
+                try {
+                    supabaseClient = window.supabase.createClient(cloudConfig.url, cloudConfig.key);
+                    const { error } = await supabaseClient
+                        .from('catalogs')
+                        .select('id')
+                        .eq('workspace_id', cloudConfig.workspace)
+                        .limit(1);
+
+                    if (error) throw error;
+
+                    isCloudConnected = true;
+                    localStorage.setItem('catalog_supabase_cfg', JSON.stringify(cloudConfig));
+                    updateCloudStatusUI(true);
+                    if (showFeedback) showToast('Connected to Supabase Cloud ✓');
+                    updateSavedCatalogsCount();
+                    return true;
+                } catch (err) {
+                    isCloudConnected = false;
+                    supabaseClient = null;
+                    updateCloudStatusUI(false, err.message);
+                    if (showFeedback) showToast(`Cloud Error: ${err.message}`, 4200);
+                    return false;
+                }
+            }
+
+            function updateCloudStatusUI(connected, errorMsg = '') {
+                if (connected) {
+                    el.cloudStatusDot.className = 'absolute top-1.5 right-2 sm:static w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+                    el.cloudBtnText.textContent = 'Cloud ✓';
+                    el.cloudStatusBanner.className = 'p-3 rounded-xl border text-xs flex items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-800';
+                    el.cloudStatusBannerText.textContent = `Connected to Supabase Cloud ✓ (Shop: ${cloudConfig.workspace})`;
+                    el.syncAllLocalBtn.classList.remove('hidden');
+                    el.disconnectSupabaseBtn.classList.remove('hidden');
+                    el.refreshCloudCatalogsBtn.classList.remove('hidden');
+                    el.drawerCloudSubtitle.textContent = `ऑटो-सेव (Local + Cloud: ${cloudConfig.workspace})`;
+                } else {
+                    el.cloudStatusDot.className = 'absolute top-1.5 right-2 sm:static w-2 h-2 rounded-full bg-slate-400 shrink-0';
+                    el.cloudBtnText.textContent = 'Cloud';
+                    el.cloudStatusBanner.className = 'p-3 rounded-xl border text-xs flex items-center justify-between gap-2 bg-slate-50 border-slate-200 text-slate-700';
+                    el.cloudStatusBannerText.textContent = errorMsg
+                        ? `Connection issue: ${errorMsg}`
+                        : 'Not connected to Supabase Cloud (सिर्फ इस फोन में लोकल सेव हो रहा है)';
+                    el.syncAllLocalBtn.classList.add('hidden');
+                    el.disconnectSupabaseBtn.classList.add('hidden');
+                    el.refreshCloudCatalogsBtn.classList.add('hidden');
+                    el.drawerCloudSubtitle.textContent = 'ऑटो-सेव किए गए कैटलॉग (Local Only)';
+                }
+            }
+
+            async function uploadBlobToSupabase(path, blob) {
+                const compressed = await compressImageSource(blob, 1280, 0.82);
+                const { error } = await supabaseClient.storage
+                    .from('catalog-images')
+                    .upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
+                if (error) throw error;
+                const { data } = supabaseClient.storage.from('catalog-images').getPublicUrl(path);
+                return { url: data.publicUrl, size: compressed.size };
+            }
+
+            async function syncCatalogRecordToCloud(localRecord, liveItems = null) {
+                if (!isCloudConnected || !supabaseClient) return false;
+                try {
+                    let totalBytes = 0;
+
+                    const cloudItems = await runParallelPool(localRecord.items, 4, async (it, idx) => {
+                        let cloudUrl = it.cloudUrl || null;
+                        let cleanedCloudUrl = it.cleanedCloudUrl || null;
+
+                        if (!cloudUrl && it.blob) {
+                            const path = `${cloudConfig.workspace}/${localRecord.id}/${it.id}.jpg`;
+                            const res = await uploadBlobToSupabase(path, it.blob);
+                            cloudUrl = res.url;
+                            totalBytes += res.size;
+                            if (liveItems && liveItems[idx]) liveItems[idx].cloudUrl = cloudUrl;
+                        } else {
+                            totalBytes += (it.blob?.size || 180000);
+                        }
+
+                        if (!cleanedCloudUrl && it.cleanedBlob) {
+                            const cPath = `${cloudConfig.workspace}/${localRecord.id}/${it.id}_clean.jpg`;
+                            const cRes = await uploadBlobToSupabase(cPath, it.cleanedBlob);
+                            cleanedCloudUrl = cRes.url;
+                            totalBytes += cRes.size;
+                            if (liveItems && liveItems[idx]) liveItems[idx].cleanedCloudUrl = cleanedCloudUrl;
+                        }
+
+                        return {
+                            id: it.id,
+                            name: it.name,
+                            width: it.width,
+                            height: it.height,
+                            sizes: it.sizes || [],
+                            customText: it.customText || '',
+                            outOfStock: !!it.outOfStock,
+                            hash: it.hash || '',
+                            colorVec: it.colorVec || [],
+                            scanStatus: it.scanStatus || 'idle',
+                            detections: it.detections || [],
+                            useCleaned: !!it.useCleaned,
+                            cloudUrl,
+                            cleanedCloudUrl
+                        };
+                    });
+
+                    const { error } = await supabaseClient.from('catalogs').upsert({
+                        id: localRecord.id,
+                        workspace_id: cloudConfig.workspace,
+                        name: localRecord.name,
+                        created_at: localRecord.createdAt,
+                        updated_at: localRecord.updatedAt,
+                        style_settings: localRecord.styleSettings,
+                        items: cloudItems,
+                        approx_size_bytes: totalBytes
+                    }, { onConflict: 'id' });
+
+                    if (error) throw error;
+                    return true;
+                } catch (err) {
+                    console.warn('Cloud sync failed:', err);
+                    return false;
+                }
+            }
+
+            async function fetchCloudCatalogs() {
+                if (!isCloudConnected || !supabaseClient) return [];
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('catalogs')
+                        .select('*')
+                        .eq('workspace_id', cloudConfig.workspace)
+                        .order('updated_at', { ascending: false });
+                    if (error) throw error;
+                    return (data || []).map(row => ({
+                        id: row.id,
+                        name: row.name,
+                        createdAt: Number(row.created_at) || Date.now(),
+                        updatedAt: Number(row.updated_at) || Date.now(),
+                        styleSettings: row.style_settings || {},
+                        items: Array.isArray(row.items) ? row.items : [],
+                        approxSizeBytes: Number(row.approx_size_bytes) || 0,
+                        source: 'cloud'
+                    }));
+                } catch (err) {
+                    console.warn('Cloud fetch error:', err);
+                    return [];
+                }
+            }
+
+            async function deleteCatalogFromCloud(catalogId, itemIds = []) {
+                if (!isCloudConnected || !supabaseClient) return;
+                try {
+                    if (itemIds.length > 0) {
+                        const paths = [];
+                        for (const id of itemIds) {
+                            paths.push(`${cloudConfig.workspace}/${catalogId}/${id}.jpg`);
+                            paths.push(`${cloudConfig.workspace}/${catalogId}/${id}_clean.jpg`);
+                        }
+                        await supabaseClient.storage.from('catalog-images').remove(paths);
+                    }
+                    await supabaseClient
+                        .from('catalogs')
+                        .delete()
+                        .eq('id', catalogId)
+                        .eq('workspace_id', cloudConfig.workspace);
+                } catch (err) {
+                    console.warn('Cloud delete warning:', err);
+                }
+            }
+
+            async function getMergedCatalogs() {
+                const localList = await dbGetAllCatalogs();
+                const cloudList = isCloudConnected ? await fetchCloudCatalogs() : [];
+                const map = new Map();
+
+                for (const loc of localList) {
+                    const estBytes = (loc.items || []).reduce((acc, it) => acc + (it.blob?.size || 180000), 0);
+                    map.set(loc.id, {
+                        ...loc,
+                        approxSizeBytes: loc.approxSizeBytes || estBytes,
+                        hasLocal: true,
+                        hasCloud: false
+                    });
+                }
+
+                for (const cld of cloudList) {
+                    const existing = map.get(cld.id);
+                    if (existing) {
+                        const useCloudMeta = cld.updatedAt >= (existing.updatedAt || 0);
+                        map.set(cld.id, {
+                            ...(useCloudMeta ? cld : existing),
+                            items: useCloudMeta ? cld.items : existing.items,
+                            hasLocal: true,
+                            hasCloud: true
+                        });
+                    } else {
+                        map.set(cld.id, {
+                            ...cld,
+                            hasLocal: false,
+                            hasCloud: true
+                        });
+                    }
+                }
+                return Array.from(map.values());
+            }
+
+            // ==================== AUTO-SAVE LOGIC (LATEST-DATE OVERWRITE) ====================
+            function scheduleAutoSave(touchDate = true) {
+                if (items.length === 0) return;
+                if (touchDate) {
+                    currentCatalogCreatedAt = Date.now();
+                }
+                setSaveStatus('saving');
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => persistCurrentCatalog(), 700);
+            }
+
+            async function persistCurrentCatalog() {
+                if (items.length === 0) return;
+                const now = Date.now();
+                const approxSizeBytes = items.reduce((sum, it) => sum + (it.blob?.size || 180000), 0);
+                const record = {
+                    id: currentCatalogId,
+                    name: catalogName || defaultCatalogName(),
+                    createdAt: currentCatalogCreatedAt,
+                    updatedAt: now,
+                    styleSettings: { ...styleSettings },
+                    approxSizeBytes,
+                    items: items.map(it => ({
+                        id: it.id,
+                        name: it.name,
+                        blob: it.blob,
+                        width: it.width,
+                        height: it.height,
+                        sizes: [...(it.sizes || [])],
+                        customText: it.customText || '',
+                        outOfStock: !!it.outOfStock,
+                        hash: it.hash || '',
+                        colorVec: it.colorVec || [],
+                        scanStatus: it.scanStatus || 'idle',
+                        detections: it.detections || [],
+                        cleanedBlob: it.cleanedBlob || null,
+                        useCleaned: !!it.useCleaned,
+                        cloudUrl: it.cloudUrl || null,
+                        cleanedCloudUrl: it.cleanedCloudUrl || null
+                    }))
+                };
+
+                try {
+                    await dbSaveCatalog(record);
+                    updateSavedCatalogsCount();
+                    if (isCloudConnected) {
+                        setSaveStatus('saving', 'Syncing Cloud...');
+                        const ok = await syncCatalogRecordToCloud(record, items);
+                        if (ok) {
+                            record.items.forEach((ri, idx) => {
+                                if (items[idx]) {
+                                    ri.cloudUrl = items[idx].cloudUrl;
+                                    ri.cleanedCloudUrl = items[idx].cleanedCloudUrl;
+                                }
+                            });
+                            await dbSaveCatalog(record);
+                            setSaveStatus('cloud');
+                        } else {
+                            setSaveStatus('saved');
+                        }
+                    } else {
+                        setSaveStatus('saved');
+                    }
+                } catch (err) {
+                    console.error('Save error:', err);
+                    setSaveStatus('error', 'Save Failed');
+                }
+            }
+
+            async function updateSavedCatalogsCount() {
+                try {
+                    const merged = await getMergedCatalogs();
+                    el.savedCatalogsCount.textContent = String(merged.length);
+                } catch {}
+            }
+
+            // ==================== UI STATE & CARD RENDERING ====================
+            function updateHeaderActionButtons() {
+                const count = items.length;
+                const oosCount = items.filter(i => i.outOfStock).length;
+                el.totalCountBadge.textContent = String(count);
+
+                if (oosCount > 0) {
+                    el.oosCountBadge.textContent = `${oosCount} OOS`;
+                    el.oosCountBadge.classList.remove('hidden');
+                } else {
+                    el.oosCountBadge.classList.add('hidden');
+                }
+
+                const hasPhotos = count > 0;
+                el.uploadSection.classList.toggle('hidden', hasPhotos);
+                el.addMoreBtn.classList.toggle('hidden', !hasPhotos);
+                el.addMoreBtn.classList.toggle('sm:inline-flex', hasPhotos);
+                el.clearAllBtn.classList.toggle('hidden', !hasPhotos);
+                el.clearAllBtn.classList.toggle('sm:inline-flex', hasPhotos);
+                el.mobileHeaderAddBtn.classList.toggle('hidden', !hasPhotos);
+                el.mobileHeaderClearBtn.classList.toggle('hidden', !hasPhotos);
+                el.rescanAllBtn.classList.toggle('hidden', !hasPhotos);
+
+                el.desktopShareBtn.disabled = !hasPhotos;
+                el.desktopDownloadBtn.disabled = !hasPhotos;
+                el.mobileShareBtn.disabled = !hasPhotos;
+                el.mobileDownloadBtn.disabled = !hasPhotos;
+            }
+
+            function updateCardScanUI(item) {
+                const card = document.querySelector(`[data-card-id="${item.id}"]`);
+                if (!card) return;
+                const badge = card.querySelector('.ai-status-badge');
+                const toggleBtn = card.querySelector('.toggle-clean-btn');
+                if (!badge || !toggleBtn) return;
+
+                if (item.scanStatus === 'scanning') {
+                    badge.className = 'ai-status-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 animate-pulse';
+                    badge.textContent = 'AI Scanning...';
+                    toggleBtn.classList.add('hidden');
+                } else if (item.scanStatus === 'cleaned' && item.cleanedImgEl) {
+                    const labels = (item.detections || []).map(b => b.label).filter(Boolean).join(', ');
+                    badge.className = 'ai-status-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 truncate max-w-[160px]';
+                    badge.textContent = labels ? `Removed: ${labels} ✓` : 'Old Size Removed ✓';
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = item.useCleaned ? 'Show Original' : 'Show Cleaned';
+                } else if (item.scanStatus === 'none') {
+                    badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                    badge.textContent = 'No Old Size';
+                    toggleBtn.classList.add('hidden');
+                } else if (item.scanStatus === 'error') {
+                    badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+                    badge.textContent = 'AI Skipped';
+                    toggleBtn.classList.add('hidden');
+                } else {
+                    badge.className = 'ai-status-badge hidden';
+                    toggleBtn.classList.add('hidden');
+                }
+            }
+
+            function createImageCardElement(item, index) {
+                const card = document.createElement('article');
+                card.dataset.cardId = item.id;
+                card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col transition hover:shadow-md';
+
+                const previewWrap = document.createElement('div');
+                previewWrap.className = 'relative bg-slate-100 aspect-[4/5] flex items-center justify-center overflow-hidden cursor-pointer group';
+
+                const canvas = document.createElement('canvas');
+                canvas.className = 'w-full h-full object-contain';
+                item.cardCanvas = canvas;
+                renderWatermarkedCanvas(item, canvas, 640);
+                previewWrap.appendChild(canvas);
+
+                const idxBadge = document.createElement('span');
+                idxBadge.className = 'card-idx-badge absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-xs font-bold backdrop-blur-xs';
+                idxBadge.textContent = `#${index + 1}`;
+                previewWrap.appendChild(idxBadge);
+
+                const quickBar = document.createElement('div');
+                quickBar.className = 'absolute top-2 right-2 flex items-center gap-1.5';
+                quickBar.innerHTML = `
+                    <button type="button" class="card-share-btn w-8 h-8 rounded-full bg-emerald-600/95 hover:bg-emerald-700 text-white shadow flex items-center justify-center transition cursor-pointer" title="Share Photo">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+                    </button>
+                    <button type="button" class="card-dl-btn w-8 h-8 rounded-full bg-white/95 hover:bg-slate-100 text-slate-700 shadow flex items-center justify-center transition cursor-pointer" title="Download Photo">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    </button>
+                    <button type="button" class="card-remove-btn w-8 h-8 rounded-full bg-white/95 hover:bg-rose-50 text-rose-600 shadow flex items-center justify-center transition cursor-pointer" title="Remove Photo">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                `;
+                previewWrap.appendChild(quickBar);
+
+                previewWrap.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    openPreviewModal(item.id);
+                });
+
+                quickBar.querySelector('.card-share-btn').addEventListener('click', () => shareSingleItem(item));
+                quickBar.querySelector('.card-dl-btn').addEventListener('click', () => downloadSingleItem(item));
+                quickBar.querySelector('.card-remove-btn').addEventListener('click', () => removeItem(item.id));
+
+                const body = document.createElement('div');
+                body.className = 'p-3 space-y-2.5 flex-1 flex flex-col justify-between';
+
+                const aiRow = document.createElement('div');
+                aiRow.className = 'flex items-center justify-between gap-1.5 min-h-[22px]';
+                aiRow.innerHTML = `
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="ai-status-badge hidden"></span>
+                        <button type="button" class="toggle-clean-btn hidden text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer shrink-0"></button>
+                    </div>
+                    <button type="button" class="rescan-card-btn text-[10px] font-semibold text-slate-500 hover:text-indigo-600 cursor-pointer shrink-0">↻ Re-scan</button>
+                `;
+                aiRow.querySelector('.toggle-clean-btn').addEventListener('click', () => {
+                    item.useCleaned = !item.useCleaned;
+                    renderedShareCache.delete(item.id);
+                    renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                    updateCardScanUI(item);
+                    scheduleAutoSave(false);
+                });
+                aiRow.querySelector('.rescan-card-btn').addEventListener('click', () => enqueueItemScan(item.id));
+
+                const chipsWrap = document.createElement('div');
+                chipsWrap.className = 'flex flex-wrap gap-1.5';
+
+                const renderCardChips = () => {
+                    chipsWrap.innerHTML = '';
+                    for (const sz of STANDARD_SIZES) {
+                        const isSelected = (item.sizes || []).includes(sz);
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = sz;
+                        btn.className = `size-chip px-2.5 py-1 text-xs font-bold rounded-lg border cursor-pointer ${
+                            isSelected && !item.outOfStock
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                : isSelected && item.outOfStock
+                                    ? 'bg-indigo-100 text-indigo-500 border-indigo-200 line-through'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                        }`;
+                        btn.addEventListener('click', () => {
+                            if (item.outOfStock) item.outOfStock = false;
+                            const idx = item.sizes.indexOf(sz);
+                            if (idx >= 0) item.sizes.splice(idx, 1);
+                            else item.sizes.push(sz);
+                            renderedShareCache.delete(item.id);
+                            renderCardChips();
+                            renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                            updateHeaderActionButtons();
+                            scheduleAutoSave(true);
+                        });
+                        chipsWrap.appendChild(btn);
+                    }
+
+                    const oosBtn = document.createElement('button');
+                    oosBtn.type = 'button';
+                    oosBtn.textContent = item.outOfStock ? '🚫 Out of Stock' : 'Out of Stock';
+                    oosBtn.className = `size-chip px-2.5 py-1 text-xs font-bold rounded-lg border cursor-pointer ${
+                        item.outOfStock
+                            ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                            : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    }`;
+                    oosBtn.addEventListener('click', () => {
+                        item.outOfStock = !item.outOfStock;
+                        renderedShareCache.delete(item.id);
+                        renderCardChips();
+                        renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                        updateHeaderActionButtons();
+                        scheduleAutoSave(true);
+                        showToast(item.outOfStock ? 'Marked Out of Stock (Share में skip होगी)' : 'Back in Stock ✓');
+                    });
+                    chipsWrap.appendChild(oosBtn);
+                };
+                renderCardChips();
+                item.refreshChips = renderCardChips;
+
+                const customInput = document.createElement('input');
+                customInput.type = 'text';
+                customInput.value = item.customText || '';
+                customInput.placeholder = 'Custom size (e.g. 28, 30, 32)...';
+                customInput.className = 'w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-400 focus:bg-white';
+                customInput.addEventListener('input', () => {
+                    item.customText = customInput.value;
+                    renderedShareCache.delete(item.id);
+                    renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                    scheduleAutoSave(true);
+                });
+
+                body.appendChild(aiRow);
+                body.appendChild(chipsWrap);
+                body.appendChild(customInput);
+
+                card.appendChild(previewWrap);
+                card.appendChild(body);
+                return card;
+            }
+
+            function rebuildCardsGrid() {
+                el.cardsGrid.innerHTML = '';
+                items.forEach((item, index) => {
+                    const card = createImageCardElement(item, index);
+                    el.cardsGrid.appendChild(card);
+                    updateCardScanUI(item);
+                });
+                updateHeaderActionButtons();
+            }
+
+            function removeItem(itemId) {
+                renderedShareCache.delete(itemId);
+                items = items.filter(i => i.id !== itemId);
+                rebuildCardsGrid();
+                if (items.length > 0) scheduleAutoSave(true);
+            }
+
+            // ==================== UPLOAD HANDLER (PARALLEL DECODING) ====================
+            async function handleFilesUpload(fileList) {
+                const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+                if (files.length === 0) return;
+
+                showProgress('Loading Photos...', `0 / ${files.length}`, 0);
+                let doneCount = 0;
+
+                const loadedList = await runParallelPool(files, 5, async (file, i) => {
+                    try {
+                        const imgEl = await loadImageFromBlob(file);
+                        const fp = computeFingerprintFromImage(imgEl);
+                        doneCount++;
+                        showProgress('Loading Photos...', `Loaded ${doneCount} / ${files.length}...`, (doneCount / files.length) * 100);
+                        return {
+                            id: generateId('img'),
+                            name: file.name || `photo_${i + 1}.jpg`,
+                            blob: file,
+                            imgEl,
+                            width: imgEl.naturalWidth || imgEl.width,
+                            height: imgEl.naturalHeight || imgEl.height,
+                            sizes: [],
+                            customText: '',
+                            outOfStock: false,
+                            hash: fp.hash,
+                            colorVec: fp.colorVec,
+                            scanStatus: 'idle',
+                            detections: [],
+                            cleanedBlob: null,
+                            cleanedImgEl: null,
+                            useCleaned: false,
+                            cloudUrl: null,
+                            cleanedCloudUrl: null,
+                            cardCanvas: null
+                        };
+                    } catch (err) {
+                        doneCount++;
+                        console.warn('Skipped unreadable file:', file.name, err);
+                        return null;
+                    }
+                });
+
+                const validItems = loadedList.filter(Boolean);
+                items.push(...validItems);
+
+                hideProgress();
+                rebuildCardsGrid();
+                scheduleAutoSave(true);
+                showToast(`${validItems.length} photo(s) added ✓`);
+
+                if (autoRemoveEnabled) {
+                    validItems.forEach(it => enqueueItemScan(it.id));
+                }
+            }
+
+            // ==================== STYLE CONTROLS & LIVE SLIDER SYNC ====================
+            function syncStyleControlsUI() {
+                el.sepBtns.forEach(btn => {
+                    const active = btn.dataset.sep === styleSettings.separator;
+                    btn.className = `sep-btn py-2 px-1 text-[11px] sm:text-xs font-bold rounded-lg transition cursor-pointer font-badge truncate ${
+                        active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'
+                    }`;
+                });
+
+                el.smartRangeToggle.checked = !!styleSettings.smartRange;
+
+                el.posBtns.forEach(btn => {
+                    const active = btn.dataset.pos === styleSettings.position;
+                    btn.className = `pos-btn ${btn.dataset.pos === 'center' ? 'col-span-3' : ''} py-1.5 text-[11px] font-semibold rounded-lg transition cursor-pointer ${
+                        active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'
+                    }`;
+                });
+
+                el.fontSizeSlider.value = String(styleSettings.fontSizePct);
+                el.fontSizeVal.textContent = `${Number(styleSettings.fontSizePct).toFixed(1)}%`;
+
+                el.textColorPicker.value = styleSettings.textColor;
+                el.bgColorPicker.value = styleSettings.bgColor;
+
+                el.bgOpacitySlider.value = String(styleSettings.bgOpacity);
+                el.bgOpacityVal.textContent = `${Math.round(styleSettings.bgOpacity)}%`;
+            }
+
+            function renderBulkSizeChips() {
+                el.bulkSizeChips.innerHTML = '';
+                for (const sz of STANDARD_SIZES) {
+                    const active = bulkSizes.includes(sz);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = sz;
+                    btn.className = `size-chip px-2.5 py-1 text-xs font-bold rounded-lg border cursor-pointer ${
+                        active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-indigo-200 hover:border-indigo-400'
+                    }`;
+                    btn.addEventListener('click', () => {
+                        const idx = bulkSizes.indexOf(sz);
+                        if (idx >= 0) bulkSizes.splice(idx, 1);
+                        else bulkSizes.push(sz);
+                        renderBulkSizeChips();
+                    });
+                    el.bulkSizeChips.appendChild(btn);
+                }
+            }
+
+            // ==================== FAST CACHED RENDERING FOR SHARE & DOWNLOAD ====================
+            async function renderItemToFile(item, index = 0, maxDim = MAX_SHARE_DIM, quality = SHARE_JPEG_QUALITY) {
+                const sig = getItemRenderSignature(item, maxDim || 'full');
+                const cached = renderedShareCache.get(item.id);
+                if (cached && cached.sig === sig) {
+                    return cached.file;
+                }
+
+                const c = document.createElement('canvas');
+                renderWatermarkedCanvas(item, c, maxDim);
+                const blob = await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', quality));
+                const fname = `${sanitizeFileName(catalogName)}_${index + 1}.jpg`;
+                const file = new File([blob], fname, { type: 'image/jpeg' });
+                if (maxDim === MAX_SHARE_DIM) {
+                    renderedShareCache.set(item.id, { sig, file });
+                }
+                return file;
+            }
+
+            async function downloadSingleItem(item) {
+                const idx = items.indexOf(item);
+                const file = await renderItemToFile(item, Math.max(0, idx), null, 0.92);
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(file);
+                a.download = file.name;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                showToast('Photo downloaded ✓');
+            }
+
+            // ==================== CAPACITOR NATIVE ANDROID SHARE BRIDGE ====================
+            function isCapacitorNativeApp() {
+                try {
+                    return !!(
+                        window.Capacitor &&
+                        typeof window.Capacitor.isNativePlatform === 'function' &&
+                        window.Capacitor.isNativePlatform() &&
+                        window.Capacitor.Plugins &&
+                        window.Capacitor.Plugins.Filesystem &&
+                        window.Capacitor.Plugins.Share
+                    );
+                } catch {
+                    return false;
+                }
+            }
+
+            async function shareFilesViaCapacitorNative(files, titleText) {
+                const { Filesystem, Share } = window.Capacitor.Plugins;
+                const folder = 'wa_share_cache';
+
+                // Clear previous temp files from app cache
+                try {
+                    await Filesystem.rmdir({ path: folder, directory: 'CACHE', recursive: true });
+                } catch {}
+                try {
+                    await Filesystem.mkdir({ path: folder, directory: 'CACHE', recursive: true });
+                } catch {}
+
+                let done = 0;
+                const uris = await runParallelPool(files, 4, async (file, idx) => {
+                    const b64 = await blobToBase64(file);
+                    const ext = file.type === 'application/pdf' ? 'pdf' : 'jpg';
+                    const baseName = sanitizeFileName((file.name || `photo_${idx + 1}`).replace(/\.[^.]+$/, ''));
+                    const filePath = `${folder}/${idx + 1}_${baseName}.${ext}`;
+                    const res = await Filesystem.writeFile({
+                        path: filePath,
+                        data: b64,
+                        directory: 'CACHE'
+                    });
+                    done++;
+                    updateShareProgressUI(done, files.length);
+                    return res.uri;
+                });
+
+                const validUris = uris.filter(Boolean);
+                await Share.share({
+                    title: titleText || catalogName,
+                    files: validUris,
+                    dialogTitle: 'Share via Sizemarker'
+                });
+            }
+
+            async function shareSingleItem(item) {
+                if (item.outOfStock) {
+                    showToast('Out of Stock फोटो शेयर नहीं होगी');
+                    return;
+                }
+                try {
+                    const idx = items.indexOf(item);
+                    const file = await renderItemToFile(item, Math.max(0, idx), MAX_SHARE_DIM, SHARE_JPEG_QUALITY);
+                    if (isCapacitorNativeApp()) {
+                        await shareFilesViaCapacitorNative([file], catalogName);
+                    } else if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], title: catalogName });
+                    } else {
+                        downloadSingleItem(item);
+                    }
+                } catch (err) {
+                    if (err.name !== 'AbortError') showToast('Share cancelled or unsupported');
+                }
+            }
+
+            function openPreviewModal(itemId) {
+                const item = items.find(i => i.id === itemId);
+                if (!item) return;
+                activePreviewItemId = itemId;
+                el.previewModalTitle.textContent = item.name || 'Full Preview';
+                el.previewModalDims.textContent = `${item.width} × ${item.height} px`;
+                renderWatermarkedCanvas(item, el.previewCanvas, 1600);
+                el.previewModal.classList.remove('hidden');
+            }
+
+            // ==================== FAST PARALLEL BULK ZIP DOWNLOAD ====================
+            async function downloadBulkZip(sourceItems = items, titleName = catalogName) {
+                const inStock = sourceItems.filter(it => !it.outOfStock);
+                if (inStock.length === 0) {
+                    showToast('सभी फोटो Out of Stock हैं — कोई फोटो डाउनलोड नहीं हुई');
+                    return;
+                }
+                showProgress('Creating ZIP...', `0 / ${inStock.length}`, 0);
+                try {
+                    const zip = new JSZip();
+                    let done = 0;
+                    const renderedFiles = await runParallelPool(inStock, SHARE_CONCURRENCY, async (it, i) => {
+                        const file = await renderItemToFile(it, i, 1600, 0.88);
+                        done++;
+                        showProgress('Creating ZIP...', `Rendering ${done} / ${inStock.length}...`, (done / inStock.length) * 85);
+                        return file;
+                    });
+
+                    renderedFiles.forEach(file => zip.file(file.name, file));
+                    showProgress('Compressing ZIP...', 'Finalizing archive...', 95);
+                    const content = await zip.generateAsync({ type: 'blob' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(content);
+                    a.download = `${sanitizeFileName(titleName)}.zip`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+                    hideProgress();
+                    const skipped = sourceItems.length - inStock.length;
+                    showToast(skipped > 0 ? `ZIP saved (${skipped} Out of Stock skipped) ✓` : 'ZIP Downloaded ✓');
+                } catch (err) {
+                    hideProgress();
+                    showToast('ZIP generation failed');
+                }
+            }
+
+            // ==================== FAST PARALLEL 1-SHOT WHATSAPP SHARE MODAL ====================
+            function openSmartShareModal(sourceItems = items) {
+                const inStock = sourceItems.filter(it => !it.outOfStock);
+                const skipped = sourceItems.length - inStock.length;
+
+                if (inStock.length === 0) {
+                    showToast('सभी फोटो Out of Stock हैं — शेयर करने के लिए कम से कम 1 In-Stock फोटो चाहिए');
+                    return;
+                }
+
+                const isNative = isCapacitorNativeApp();
+                shareState.sourceItems = inStock;
+                shareState.skippedOutOfStock = skipped;
+                shareState.preparedFiles = [];
+                shareState.sentBatches = new Set();
+                shareState.activeBatchIndex = 0;
+                // Native Android APK can share 30-50+ separate photos in 1 tap!
+                shareState.mode = isNative ? 'separate' : (inStock.length > CHROME_SAFE_BATCH ? 'grid' : 'separate');
+
+                el.shareModalTitle.textContent = `Share ${inStock.length} Photo${inStock.length > 1 ? 's' : ''} to WhatsApp`;
+                el.shareModalSubtitle.textContent = isNative
+                    ? (skipped > 0 ? `⚡ Native 1-Shot (${skipped} OOS skipped)` : '⚡ Native Android 1-Shot Share Active')
+                    : (skipped > 0 ? `${skipped} Out-of-Stock photo${skipped > 1 ? 's' : ''} auto-skipped` : 'Fast parallel preparation ready');
+                el.shareModal.classList.remove('hidden');
+
+                prepareShareMode(shareState.mode);
+            }
+
+            function updateShareProgressUI(done, total) {
+                shareState.prepDone = done;
+                shareState.prepTotal = total;
+                const txt = document.getElementById('sharePrepText');
+                const bar = document.getElementById('sharePrepBar');
+                if (txt) txt.textContent = `Preparing ${done} / ${total} photos...`;
+                if (bar) bar.style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
+            }
+
+            async function buildGridFiles(sourceItems) {
+                const total = sourceItems.length;
+                const perPage = total <= 20 ? 2 : total <= 40 ? 4 : 6;
+                const cols = perPage === 2 ? 2 : perPage === 4 ? 2 : 3;
+                const rows = Math.ceil(perPage / cols);
+                const cellW = 640;
+                const cellH = 800;
+                const gap = 14;
+
+                const pageCount = Math.ceil(total / perPage);
+                const pageIndices = Array.from({ length: pageCount }, (_, p) => p);
+                let donePages = 0;
+
+                return await runParallelPool(pageIndices, 3, async (p) => {
+                    const chunk = sourceItems.slice(p * perPage, (p + 1) * perPage);
+                    const c = document.createElement('canvas');
+                    c.width = cols * cellW + (cols + 1) * gap;
+                    c.height = rows * cellH + (rows + 1) * gap;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, c.width, c.height);
+
+                    const tmp = document.createElement('canvas');
+                    for (let k = 0; k < chunk.length; k++) {
+                        renderWatermarkedCanvas(chunk[k], tmp, 800);
+                        const col = k % cols;
+                        const row = Math.floor(k / cols);
+                        const dx = gap + col * (cellW + gap);
+                        const dy = gap + row * (cellH + gap);
+
+                        const scale = Math.min(cellW / tmp.width, cellH / tmp.height);
+                        const dw = Math.round(tmp.width * scale);
+                        const dh = Math.round(tmp.height * scale);
+                        ctx.drawImage(tmp, dx + Math.round((cellW - dw) / 2), dy + Math.round((cellH - dh) / 2), dw, dh);
+                    }
+
+                    const blob = await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.85));
+                    donePages++;
+                    updateShareProgressUI(donePages, pageCount);
+                    return new File([blob], `${sanitizeFileName(catalogName)}_grid_${p + 1}.jpg`, { type: 'image/jpeg' });
+                });
+            }
+
+            async function buildPdfFile(sourceItems) {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = 210;
+                const pageH = 297;
+                const margin = 8;
+
+                // Render data URLs in parallel first, then assemble PDF
+                let done = 0;
+                const renderedPages = await runParallelPool(sourceItems, SHARE_CONCURRENCY, async (it) => {
+                    const tmp = document.createElement('canvas');
+                    renderWatermarkedCanvas(it, tmp, 1080);
+                    const dataUrl = tmp.toDataURL('image/jpeg', 0.82);
+                    done++;
+                    updateShareProgressUI(done, sourceItems.length);
+                    return { dataUrl, w: tmp.width, h: tmp.height };
+                });
+
+                for (let i = 0; i < renderedPages.length; i++) {
+                    if (i > 0) pdf.addPage();
+                    const pg = renderedPages[i];
+                    const availW = pageW - margin * 2;
+                    const availH = pageH - margin * 2;
+                    const ratio = Math.min(availW / pg.w, availH / pg.h);
+                    const w = pg.w * ratio;
+                    const h = pg.h * ratio;
+                    pdf.addImage(pg.dataUrl, 'JPEG', (pageW - w) / 2, (pageH - h) / 2, w, h);
+                }
+
+                const blob = pdf.output('blob');
+                return [new File([blob], `${sanitizeFileName(catalogName)}.pdf`, { type: 'application/pdf' })];
+            }
+
+            async function prepareShareMode(mode) {
+                shareState.mode = mode;
+                shareState.isPreparing = true;
+                shareState.preparedFiles = [];
+                shareState.sentBatches = new Set();
+                shareState.prepDone = 0;
+                shareState.prepTotal = shareState.sourceItems.length;
+                renderShareModalUI();
+
+                // Yield 1 frame so modal spinner paints immediately
+                await new Promise(r => requestAnimationFrame(r));
+
+                try {
+                    if (mode === 'grid') {
+                        shareState.preparedFiles = await buildGridFiles(shareState.sourceItems);
+                    } else if (mode === 'pdf') {
+                        shareState.preparedFiles = await buildPdfFile(shareState.sourceItems);
+                    } else {
+                        let done = 0;
+                        shareState.preparedFiles = await runParallelPool(shareState.sourceItems, SHARE_CONCURRENCY, async (it, i) => {
+                            const f = await renderItemToFile(it, i, MAX_SHARE_DIM, SHARE_JPEG_QUALITY);
+                            done++;
+                            updateShareProgressUI(done, shareState.sourceItems.length);
+                            return f;
+                        });
+                    }
+                } catch (err) {
+                    console.error('Prepare share failed:', err);
+                    showToast('Failed to prepare files');
+                }
+                shareState.isPreparing = false;
+                renderShareModalUI();
+            }
+
+            function renderShareModalUI() {
+                const total = shareState.sourceItems.length;
+                const isNative = isCapacitorNativeApp();
+                const showModeTabs = total > CHROME_SAFE_BATCH;
+
+                let html = '';
+                if (isNative) {
+                    html += `<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">⚡ Native Android Share Active — सभी ${total} फोटो एक ही टैप में सीधे WhatsApp पर शेयर होंगी!</div>`;
+                }
+                if (shareState.skippedOutOfStock > 0) {
+                    html += `<div class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">🚫 ${shareState.skippedOutOfStock} Out-of-Stock photo(s) automatically excluded from sharing.</div>`;
+                }
+
+                if (showModeTabs) {
+                    html += `
+                        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-share-mode="separate" class="share-mode-btn py-2 px-1 text-[11px] font-bold rounded-lg transition cursor-pointer ${shareState.mode === 'separate' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600'}">${isNative ? 'All Photos (1-Tap)' : '10-Photo Queue'}</button>
+                            <button type="button" data-share-mode="grid" class="share-mode-btn py-2 px-1 text-[11px] font-bold rounded-lg transition cursor-pointer ${shareState.mode === 'grid' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600'}">1-Shot Grid</button>
+                            <button type="button" data-share-mode="pdf" class="share-mode-btn py-2 px-1 text-[11px] font-bold rounded-lg transition cursor-pointer ${shareState.mode === 'pdf' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600'}">1-Shot PDF</button>
+                        </div>
+                    `;
+                }
+
+                if (shareState.isPreparing) {
+                    html += `
+                        <div class="py-6 text-center space-y-3">
+                            <div class="w-9 h-9 mx-auto rounded-full border-4 border-emerald-100 border-t-emerald-600 animate-spin"></div>
+                            <p id="sharePrepText" class="text-xs font-bold text-slate-700">Preparing ${shareState.prepDone} / ${shareState.prepTotal} photos...</p>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="sharePrepBar" class="h-full bg-emerald-500 rounded-full transition-all duration-100" style="width: 5%"></div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const files = shareState.preparedFiles;
+                    // In Native Android APK, no 10-photo limit — always 1 single tap!
+                    const batchCount = isNative ? 1 : Math.ceil(files.length / CHROME_SAFE_BATCH);
+
+                    if (batchCount <= 1) {
+                        html += `
+                            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-center space-y-2.5">
+                                <p class="text-xs font-bold text-emerald-900">Ready! ${files.length} file${files.length > 1 ? 's' : ''} prepared for 1-Tap WhatsApp Share.</p>
+                                <button type="button" id="triggerSingleBatchShare" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition cursor-pointer">
+                                    ${isNative ? `⚡ Share All ${files.length} Photos to WhatsApp` : 'Share Now to WhatsApp ✓'}
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        html += `<div class="space-y-2">`;
+                        for (let b = 0; b < batchCount; b++) {
+                            const start = b * CHROME_SAFE_BATCH + 1;
+                            const end = Math.min(files.length, (b + 1) * CHROME_SAFE_BATCH);
+                            const isSent = shareState.sentBatches.has(b);
+                            html += `
+                                <button type="button" data-batch-idx="${b}" class="batch-share-btn w-full py-2.5 px-3.5 rounded-xl font-bold text-xs flex items-center justify-between transition cursor-pointer ${
+                                    isSent ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                                }">
+                                    <span>Batch ${b + 1}: Photos ${start} – ${end}</span>
+                                    <span>${isSent ? '✓ Sent' : 'Share →'}</span>
+                                </button>
+                            `;
+                        }
+                        html += `</div>`;
+                    }
+
+                    html += `
+                        <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                            <button type="button" id="shareFallbackSaveBtn" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">Save Directly</button>
+                            <button type="button" id="shareFallbackZipBtn" class="py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition cursor-pointer">Download ZIP</button>
+                        </div>
+                    `;
+                }
+
+                el.shareModalBody.innerHTML = html;
+
+                el.shareModalBody.querySelectorAll('.share-mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => prepareShareMode(btn.dataset.shareMode));
+                });
+
+                const singleBtn = document.getElementById('triggerSingleBatchShare');
+                if (singleBtn) {
+                    singleBtn.addEventListener('click', () => executeNativeShareBatch(0));
+                }
+
+                el.shareModalBody.querySelectorAll('.batch-share-btn').forEach(btn => {
+                    btn.addEventListener('click', () => executeNativeShareBatch(Number(btn.dataset.batchIdx)));
+                });
+
+                const fallbackSave = document.getElementById('shareFallbackSaveBtn');
+                if (fallbackSave) {
+                    fallbackSave.addEventListener('click', () => {
+                        shareState.preparedFiles.forEach((f, idx) => {
+                            setTimeout(() => {
+                                const a = document.createElement('a');
+                                a.href = URL.createObjectURL(f);
+                                a.download = f.name;
+                                a.click();
+                                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                            }, idx * 250);
+                        });
+                        showToast('Saving files...');
+                    });
+                }
+
+                const fallbackZip = document.getElementById('shareFallbackZipBtn');
+                if (fallbackZip) {
+                    fallbackZip.addEventListener('click', () => {
+                        el.shareModal.classList.add('hidden');
+                        downloadBulkZip(shareState.sourceItems, catalogName);
+                    });
+                }
+            }
+
+            async function executeNativeShareBatch(batchIndex) {
+                if (isCapacitorNativeApp()) {
+                    const allFiles = shareState.preparedFiles;
+                    if (allFiles.length === 0) return;
+                    const btn = document.getElementById('triggerSingleBatchShare');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Opening WhatsApp...';
+                    }
+                    try {
+                        await shareFilesViaCapacitorNative(allFiles, catalogName);
+                        shareState.sentBatches.add(0);
+                        showToast(`Shared ${allFiles.length} photos ✓`);
+                    } catch (err) {
+                        console.error('Native share error:', err);
+                        showToast('Share cancelled or failed');
+                    } finally {
+                        renderShareModalUI();
+                    }
+                    return;
+                }
+
+                const start = batchIndex * CHROME_SAFE_BATCH;
+                const batchFiles = shareState.preparedFiles.slice(start, start + CHROME_SAFE_BATCH);
+                if (batchFiles.length === 0) return;
+
+                try {
+                    if (navigator.canShare && navigator.canShare({ files: batchFiles })) {
+                        await navigator.share({ files: batchFiles, title: catalogName });
+                        shareState.sentBatches.add(batchIndex);
+                        renderShareModalUI();
+                        showToast(`Batch ${batchIndex + 1} shared ✓`);
+                    } else {
+                        showToast('Browser does not support multi-file share — use ZIP or Save Directly', 3600);
+                    }
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        showToast('Share failed — try 1-Shot Grid or ZIP', 3200);
+                    }
+                }
+            }
+
+            // ==================== SAVED CATALOGS DRAWER ====================
+            async function openSavedCatalogsDrawer() {
+                el.catalogsDrawer.classList.remove('hidden');
+                await renderSavedCatalogsList();
+            }
+
+            async function renderSavedCatalogsList() {
+                el.savedCatalogsList.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Loading catalogs...</p>';
+                const all = await getMergedCatalogs();
+                el.savedCatalogsCount.textContent = String(all.length);
+
+                const totalBytes = all.reduce((s, c) => s + (c.approxSizeBytes || 0), 0);
+                const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+                const pct = Math.min(100, Math.max(1, (totalBytes / (1000 * 1024 * 1024)) * 100));
+                el.drawerStorageText.textContent = `${mb} / 1000 MB`;
+                el.drawerStorageBar.style.width = `${pct}%`;
+                el.drawerStorageBar.className = `h-full rounded-full transition-all ${pct > 80 ? 'bg-rose-500' : pct > 55 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+                const q = (catalogFilterQuery || '').trim().toLowerCase();
+                let list = all.filter(cat => {
+                    if (!q) return true;
+                    const dateStr = formatDateShort(cat.updatedAt || cat.createdAt).toLowerCase();
+                    return (cat.name || '').toLowerCase().includes(q) || dateStr.includes(q);
+                });
+
+                list.sort((a, b) => {
+                    const ta = a.updatedAt || a.createdAt || 0;
+                    const tb = b.updatedAt || b.createdAt || 0;
+                    return catalogSortOrder === 'oldest' ? ta - tb : tb - ta;
+                });
+
+                if (list.length === 0) {
+                    el.savedCatalogsList.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No saved catalogs found.</p>';
+                    return;
+                }
+
+                el.savedCatalogsList.innerHTML = '';
+                for (const cat of list) {
+                    const isCurrent = cat.id === currentCatalogId;
+                    const count = (cat.items || []).length;
+                    const sizeMB = ((cat.approxSizeBytes || 0) / (1024 * 1024)).toFixed(1);
+                    const dateLabel = formatDateShort(cat.updatedAt || cat.createdAt);
+
+                    const card = document.createElement('div');
+                    card.className = `p-3 rounded-2xl border transition flex items-center gap-3 ${
+                        isCurrent ? 'bg-indigo-50/70 border-indigo-300' : 'bg-white border-slate-200 hover:border-indigo-200'
+                    }`;
+
+                    const thumbWrap = document.createElement('div');
+                    thumbWrap.className = 'w-14 h-16 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-400';
+                    const firstIt = (cat.items || [])[0];
+                    if (firstIt && (firstIt.blob || firstIt.cloudUrl)) {
+                        const img = document.createElement('img');
+                        img.className = 'w-full h-full object-cover';
+                        img.src = firstIt.blob ? URL.createObjectURL(firstIt.blob) : firstIt.cloudUrl;
+                        thumbWrap.appendChild(img);
+                    } else {
+                        thumbWrap.textContent = 'Empty';
+                    }
+
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1 space-y-1';
+                    info.innerHTML = `
+                        <div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(cat.name)}</div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${isCurrent ? 'Open' : 'Saved'}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${cat.hasCloud ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${cat.hasCloud ? 'Cloud ✓' : 'Local'}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 font-medium">📅 ${dateLabel} • ${count} photos • ${sizeMB} MB</div>
+                    `;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Delete Catalog';
+                    delBtn.className = 'p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer shrink-0';
+                    delBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`;
+
+                    delBtn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        const itemIds = (cat.items || []).map(i => i.id);
+                        await dbDeleteCatalog(cat.id);
+                        if (cat.hasCloud) await deleteCatalogFromCloud(cat.id, itemIds);
+                        if (cat.id === currentCatalogId) startNewCatalog(false);
+                        showToast('Catalog deleted ✓');
+                        renderSavedCatalogsList();
+                    });
+
+                    card.addEventListener('click', async () => {
+                        await loadCatalogIntoEditor(cat);
+                        el.catalogsDrawer.classList.add('hidden');
+                    });
+
+                    card.appendChild(thumbWrap);
+                    card.appendChild(info);
+                    card.appendChild(delBtn);
+                    el.savedCatalogsList.appendChild(card);
+                }
+            }
+
+            async function loadCatalogIntoEditor(catRecord) {
+                const rawItems = catRecord.items || [];
+                showProgress('Opening Catalog...', `Loading ${rawItems.length} photos...`, 10);
+                try {
+                    currentCatalogId = catRecord.id;
+                    currentCatalogCreatedAt = catRecord.createdAt || Date.now();
+                    catalogName = catRecord.name || defaultCatalogName();
+                    el.catalogNameInput.value = catalogName;
+
+                    if (catRecord.styleSettings) {
+                        Object.assign(styleSettings, catRecord.styleSettings);
+                        syncStyleControlsUI();
+                    }
+
+                    renderedShareCache.clear();
+                    let done = 0;
+                    const loadedList = await runParallelPool(rawItems, 5, async (raw, i) => {
+                        let blob = raw.blob || null;
+                        if (!blob && raw.cloudUrl) {
+                            const r = await fetch(raw.cloudUrl);
+                            blob = await r.blob();
+                        }
+                        if (!blob) return null;
+
+                        const imgEl = await loadImageFromBlob(blob);
+                        let cleanedBlob = raw.cleanedBlob || null;
+                        let cleanedImgEl = null;
+                        if (!cleanedBlob && raw.cleanedCloudUrl) {
+                            try {
+                                const cr = await fetch(raw.cleanedCloudUrl);
+                                cleanedBlob = await cr.blob();
+                            } catch {}
+                        }
+                        if (cleanedBlob) {
+                            try { cleanedImgEl = await loadImageFromBlob(cleanedBlob); } catch {}
+                        }
+
+                        done++;
+                        showProgress('Opening Catalog...', `Loaded ${done} / ${rawItems.length}...`, 10 + (done / Math.max(1, rawItems.length)) * 88);
+                        return {
+                            id: raw.id || generateId('img'),
+                            name: raw.name || `photo_${i + 1}.jpg`,
+                            blob,
+                            imgEl,
+                            width: imgEl.naturalWidth || imgEl.width,
+                            height: imgEl.naturalHeight || imgEl.height,
+                            sizes: Array.isArray(raw.sizes) ? [...raw.sizes] : [],
+                            customText: raw.customText || '',
+                            outOfStock: !!raw.outOfStock,
+                            hash: raw.hash || '',
+                            colorVec: raw.colorVec || [],
+                            scanStatus: raw.scanStatus || 'idle',
+                            detections: raw.detections || [],
+                            cleanedBlob,
+                            cleanedImgEl,
+                            useCleaned: !!raw.useCleaned && !!cleanedImgEl,
+                            cloudUrl: raw.cloudUrl || null,
+                            cleanedCloudUrl: raw.cleanedCloudUrl || null,
+                            cardCanvas: null
+                        };
+                    });
+
+                    items = loadedList.filter(Boolean);
+                    rebuildCardsGrid();
+                    setSaveStatus(isCloudConnected ? 'cloud' : 'saved');
+                    hideProgress();
+                    showToast(`Opened "${catalogName}" ✓`);
+                } catch (err) {
+                    hideProgress();
+                    showToast('Failed to open catalog');
+                }
+            }
+
+            function startNewCatalog(notify = true) {
+                currentCatalogId = generateId('cat');
+                currentCatalogCreatedAt = Date.now();
+                catalogName = defaultCatalogName();
+                el.catalogNameInput.value = catalogName;
+                items = [];
+                renderedShareCache.clear();
+                rebuildCardsGrid();
+                setSaveStatus('saved');
+                if (notify) showToast('Started a new catalog ✓');
+            }
+
+            // ==================== REVERSE IMAGE SEARCH ====================
+            async function handleReverseImageSearch(file) {
+                if (!file || !file.type.startsWith('image/')) return;
+                el.searchResultsContainer.classList.remove('hidden');
+                el.searchResultsContainer.innerHTML = '<p class="text-xs font-bold text-indigo-600 text-center py-6 animate-pulse">Searching across Local & Cloud catalogs...</p>';
+
+                try {
+                    const queryImg = await loadImageFromBlob(file);
+                    const queryFp = computeFingerprintFromImage(queryImg);
+                    const catalogs = await getMergedCatalogs();
+
+                    const matches = [];
+                    for (const cat of catalogs) {
+                        let bestScore = 0;
+                        let bestItemId = null;
+                        for (const it of (cat.items || [])) {
+                            const score = compareFingerprints(queryFp, { hash: it.hash, colorVec: it.colorVec });
+                            if (score > bestScore) {
+                                bestScore = score;
+                                bestItemId = it.id;
+                            }
+                        }
+                        if (bestScore >= 72) {
+                            matches.push({ catalog: cat, score: bestScore, matchedItemId: bestItemId });
+                        }
+                    }
+
+                    matches.sort((a, b) => b.score - a.score);
+
+                    if (matches.length === 0) {
+                        el.searchResultsContainer.innerHTML = `
+                            <div class="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
+                                <p class="text-sm font-bold text-slate-800">No Matching Catalog Found</p>
+                                <p class="text-xs text-slate-500">इस फोटो से मिलता-जुलता कोई सेव कैटलॉग नहीं मिला (Threshold ≥ 72%)</p>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    el.searchResultsContainer.innerHTML = '';
+                    for (const m of matches) {
+                        const cat = m.catalog;
+                        const box = document.createElement('div');
+                        box.className = 'p-3.5 bg-white rounded-2xl border border-emerald-200 shadow-sm space-y-3';
+
+                        const header = document.createElement('div');
+                        header.className = 'flex items-center justify-between gap-2 flex-wrap';
+                        header.innerHTML = `
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-slate-900 text-sm truncate">${escapeHtml(cat.name)}</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">${m.score}% Match</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500">📅 ${formatDateShort(cat.updatedAt || cat.createdAt)} • ${(cat.items || []).length} photos</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" class="open-match-btn px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl cursor-pointer">Open in Editor</button>
+                            </div>
+                        `;
+                        header.querySelector('.open-match-btn').addEventListener('click', async () => {
+                            el.searchModal.classList.add('hidden');
+                            await loadCatalogIntoEditor(cat);
+                        });
+
+                        const thumbs = document.createElement('div');
+                        thumbs.className = 'flex gap-2 overflow-x-auto pb-1';
+                        for (const it of (cat.items || [])) {
+                            const isExact = it.id === m.matchedItemId;
+                            const t = document.createElement('div');
+                            t.className = `relative w-20 h-24 rounded-xl overflow-hidden shrink-0 border-2 ${isExact ? 'border-emerald-500 matched-glow' : 'border-slate-200'}`;
+                            const img = document.createElement('img');
+                            img.className = 'w-full h-full object-cover';
+                            img.src = it.blob ? URL.createObjectURL(it.blob) : (it.cloudUrl || '');
+                            t.appendChild(img);
+
+                            if (isExact) {
+                                const tag = document.createElement('span');
+                                tag.className = 'absolute bottom-1 left-1 right-1 text-center py-0.5 bg-emerald-600 text-white text-[9px] font-extrabold rounded';
+                                tag.textContent = 'MATCHED';
+                                t.appendChild(tag);
+                            }
+                            if (it.outOfStock) {
+                                const oos = document.createElement('span');
+                                oos.className = 'absolute top-1 right-1 px-1 py-0.5 bg-rose-600 text-white text-[8px] font-bold rounded';
+                                oos.textContent = 'OOS';
+                                t.appendChild(oos);
+                            }
+                            thumbs.appendChild(t);
+                        }
+
+                        box.appendChild(header);
+                        box.appendChild(thumbs);
+                        el.searchResultsContainer.appendChild(box);
+                    }
+                } catch (err) {
+                    el.searchResultsContainer.innerHTML = '<p class="text-xs text-rose-600 text-center py-4">Search error. Please try another photo.</p>';
+                }
+            }
+
+            // ==================== EVENT LISTENERS BINDING ====================
+            function bindEvents() {
+                el.catalogNameInput.addEventListener('input', () => {
+                    catalogName = el.catalogNameInput.value.trim() || defaultCatalogName();
+                    scheduleAutoSave(false);
+                });
+
+                el.uploadSection.addEventListener('click', () => el.fileInput.click());
+                el.uploadSection.addEventListener('dragover', (e) => { e.preventDefault(); el.uploadSection.classList.add('border-indigo-500', 'bg-indigo-50/30'); });
+                el.uploadSection.addEventListener('dragleave', () => el.uploadSection.classList.remove('border-indigo-500', 'bg-indigo-50/30'));
+                el.uploadSection.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    el.uploadSection.classList.remove('border-indigo-500', 'bg-indigo-50/30');
+                    handleFilesUpload(e.dataTransfer.files);
+                });
+                el.fileInput.addEventListener('change', (e) => {
+                    handleFilesUpload(e.target.files);
+                    e.target.value = '';
+                });
+
+                el.addMoreBtn.addEventListener('click', () => el.fileInput.click());
+                el.mobileHeaderAddBtn.addEventListener('click', () => el.fileInput.click());
+
+                const openClear = () => el.confirmModal.classList.remove('hidden');
+                el.clearAllBtn.addEventListener('click', openClear);
+                el.mobileHeaderClearBtn.addEventListener('click', openClear);
+                el.cancelClearBtn.addEventListener('click', () => el.confirmModal.classList.add('hidden'));
+                el.confirmClearBtn.addEventListener('click', () => {
+                    el.confirmModal.classList.add('hidden');
+                    items = [];
+                    renderedShareCache.clear();
+                    rebuildCardsGrid();
+                    showToast('All photos cleared');
+                });
+
+                el.headerNewCatalogBtn.addEventListener('click', () => startNewCatalog(true));
+                el.newCatalogBtn.addEventListener('click', () => {
+                    el.catalogsDrawer.classList.add('hidden');
+                    startNewCatalog(true);
+                });
+
+                el.autoRemoveToggle.addEventListener('change', () => {
+                    autoRemoveEnabled = el.autoRemoveToggle.checked;
+                    el.autoRemoveLabel.textContent = autoRemoveEnabled ? 'ON' : 'OFF';
+                    el.autoRemoveLabel.className = `ml-2 text-xs font-bold ${autoRemoveEnabled ? 'text-indigo-700' : 'text-slate-400'}`;
+                });
+                el.rescanAllBtn.addEventListener('click', () => {
+                    items.forEach(it => enqueueItemScan(it.id));
+                });
+
+                el.toggleSettingsBtn.addEventListener('click', () => {
+                    const isHidden = el.settingsBody.classList.toggle('hidden');
+                    el.settingsToggleText.textContent = isHidden ? 'Show' : 'Hide';
+                    el.settingsChevron.classList.toggle('rotate-180', !isHidden);
+                });
+
+                el.sepBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        styleSettings.separator = btn.dataset.sep;
+                        syncStyleControlsUI();
+                        rerenderAllCards();
+                        scheduleAutoSave(false);
+                    });
+                });
+
+                el.smartRangeToggle.addEventListener('change', () => {
+                    styleSettings.smartRange = el.smartRangeToggle.checked;
+                    rerenderAllCards();
+                    scheduleAutoSave(false);
+                });
+
+                el.posBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        styleSettings.position = btn.dataset.pos;
+                        syncStyleControlsUI();
+                        rerenderAllCards();
+                        scheduleAutoSave(false);
+                    });
+                });
+
+                const handleFontSizeUpdate = () => {
+                    const val = parseFloat(el.fontSizeSlider.value);
+                    if (!Number.isNaN(val)) {
+                        styleSettings.fontSizePct = val;
+                        el.fontSizeVal.textContent = `${val.toFixed(1)}%`;
+                        rerenderAllCards();
+                        scheduleAutoSave(false);
+                    }
+                };
+                el.fontSizeSlider.addEventListener('input', handleFontSizeUpdate);
+                el.fontSizeSlider.addEventListener('change', handleFontSizeUpdate);
+
+                el.textColorPicker.addEventListener('input', () => {
+                    styleSettings.textColor = el.textColorPicker.value;
+                    rerenderAllCards();
+                    scheduleAutoSave(false);
+                });
+                el.bgColorPicker.addEventListener('input', () => {
+                    styleSettings.bgColor = el.bgColorPicker.value;
+                    rerenderAllCards();
+                    scheduleAutoSave(false);
+                });
+
+                const handleOpacityUpdate = () => {
+                    const val = parseInt(el.bgOpacitySlider.value, 10);
+                    if (!Number.isNaN(val)) {
+                        styleSettings.bgOpacity = val;
+                        el.bgOpacityVal.textContent = `${val}%`;
+                        rerenderAllCards();
+                        scheduleAutoSave(false);
+                    }
+                };
+                el.bgOpacitySlider.addEventListener('input', handleOpacityUpdate);
+                el.bgOpacitySlider.addEventListener('change', handleOpacityUpdate);
+
+                el.applyAllSizesBtn.addEventListener('click', () => {
+                    if (items.length === 0) {
+                        showToast('Upload photos first');
+                        return;
+                    }
+                    renderedShareCache.clear();
+                    items.forEach(it => {
+                        it.sizes = [...bulkSizes];
+                        it.outOfStock = false;
+                        if (it.refreshChips) it.refreshChips();
+                        if (it.cardCanvas) renderWatermarkedCanvas(it, it.cardCanvas, 640);
+                    });
+                    updateHeaderActionButtons();
+                    scheduleAutoSave(true);
+                    showToast('Applied sizes to all photos ✓');
+                });
+
+                el.desktopShareBtn.addEventListener('click', () => openSmartShareModal(items));
+                el.mobileShareBtn.addEventListener('click', () => openSmartShareModal(items));
+                el.desktopDownloadBtn.addEventListener('click', () => downloadBulkZip(items, catalogName));
+                el.mobileDownloadBtn.addEventListener('click', () => downloadBulkZip(items, catalogName));
+                el.closeShareModal.addEventListener('click', () => el.shareModal.classList.add('hidden'));
+
+                el.closePreviewModal.addEventListener('click', () => {
+                    el.previewModal.classList.add('hidden');
+                    activePreviewItemId = null;
+                });
+                el.modalShareBtn.addEventListener('click', () => {
+                    const it = items.find(i => i.id === activePreviewItemId);
+                    if (it) shareSingleItem(it);
+                });
+                el.modalDownloadBtn.addEventListener('click', () => {
+                    const it = items.find(i => i.id === activePreviewItemId);
+                    if (it) downloadSingleItem(it);
+                });
+
+                el.openCatalogsBtn.addEventListener('click', openSavedCatalogsDrawer);
+                el.closeCatalogsDrawer.addEventListener('click', () => el.catalogsDrawer.classList.add('hidden'));
+                el.refreshCloudCatalogsBtn.addEventListener('click', () => {
+                    renderSavedCatalogsList();
+                    showToast('Synced with Cloud ✓');
+                });
+                el.catalogSearchInput.addEventListener('input', () => {
+                    catalogFilterQuery = el.catalogSearchInput.value;
+                    renderSavedCatalogsList();
+                });
+                el.sortNewestBtn.addEventListener('click', () => {
+                    catalogSortOrder = 'newest';
+                    el.sortNewestBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg bg-white text-indigo-700 shadow-xs transition cursor-pointer text-center';
+                    el.sortOldestBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer text-center';
+                    renderSavedCatalogsList();
+                });
+                el.sortOldestBtn.addEventListener('click', () => {
+                    catalogSortOrder = 'oldest';
+                    el.sortOldestBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg bg-white text-indigo-700 shadow-xs transition cursor-pointer text-center';
+                    el.sortNewestBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer text-center';
+                    renderSavedCatalogsList();
+                });
+
+                el.openSearchBtn.addEventListener('click', () => el.searchModal.classList.remove('hidden'));
+                el.closeSearchModal.addEventListener('click', () => el.searchModal.classList.add('hidden'));
+                el.searchDropzone.addEventListener('click', () => el.searchFileInput.click());
+                el.searchFileInput.addEventListener('change', (e) => {
+                    if (e.target.files?.[0]) handleReverseImageSearch(e.target.files[0]);
+                    e.target.value = '';
+                });
+
+                el.openCloudBtn.addEventListener('click', () => el.cloudModal.classList.remove('hidden'));
+                el.closeCloudModal.addEventListener('click', () => el.cloudModal.classList.add('hidden'));
+                el.copySqlBtn.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(el.supabaseSqlBox.value);
+                        showToast('SQL Script Copied ✓');
+                    } catch {
+                        el.supabaseSqlBox.select();
+                        document.execCommand('copy');
+                        showToast('SQL Script Copied ✓');
+                    }
+                });
+                el.connectSupabaseBtn.addEventListener('click', async () => {
+                    cloudConfig = {
+                        url: el.supabaseUrlInput.value.trim().replace(/\/+$/, ''),
+                        key: el.supabaseKeyInput.value.trim(),
+                        workspace: (el.supabaseWorkspaceInput.value.trim() || 'my-shop')
+                    };
+                    if (!cloudConfig.url || !cloudConfig.key) {
+                        showToast('Please enter both Project URL and Key');
+                        return;
+                    }
+                    el.connectSupabaseBtn.textContent = 'Connecting...';
+                    await initSupabaseClient(true);
+                    el.connectSupabaseBtn.textContent = 'Save & Connect Cloud';
+                });
+                el.disconnectSupabaseBtn.addEventListener('click', () => {
+                    localStorage.removeItem('catalog_supabase_cfg');
+                    isCloudConnected = false;
+                    supabaseClient = null;
+                    updateCloudStatusUI(false);
+                    showToast('Disconnected from Cloud');
+                });
+                el.syncAllLocalBtn.addEventListener('click', async () => {
+                    const locals = await dbGetAllCatalogs();
+                    if (locals.length === 0) {
+                        showToast('No local catalogs to upload');
+                        return;
+                    }
+                    showProgress('Uploading to Cloud...', `0 / ${locals.length}`, 0);
+                    for (let i = 0; i < locals.length; i++) {
+                        showProgress('Uploading to Cloud...', `Syncing ${i + 1} / ${locals.length}...`, ((i + 1) / locals.length) * 100);
+                        await syncCatalogRecordToCloud(locals[i]);
+                    }
+                    hideProgress();
+                    showToast(`Uploaded ${locals.length} catalog(s) to Cloud ✓`);
+                    updateSavedCatalogsCount();
+                });
+            }
+
+            // ==================== BOOTSTRAP APP ====================
+            async function initApp() {
+                el.catalogNameInput.value = catalogName;
+                syncStyleControlsUI();
+                renderBulkSizeChips();
+                bindEvents();
+                updateHeaderActionButtons();
+
+                try {
+                    db = await openDatabase();
+                    await updateSavedCatalogsCount();
+                } catch (err) {
+                    console.warn('IndexedDB unavailable:', err);
+                }
+
+                loadCloudConfigFromStorage();
+            }
+
+            initApp();
+        })();
+    </script>
+</body>
+</html>
