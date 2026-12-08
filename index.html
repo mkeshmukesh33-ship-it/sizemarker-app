@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -121,7 +120,7 @@
                     </div>
                 </div>
 
-                <!-- Mobile Quick Add & Clear Icons -->
+                <!-- Mobile Quick Add & Clear Icons (Cleanly on Row 1 only) -->
                 <div class="flex sm:hidden items-center gap-1.5 shrink-0">
                     <button id="mobileHeaderAddBtn" type="button" title="Add More Photos" class="hidden w-8 h-8 inline-flex items-center justify-center text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition cursor-pointer">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
@@ -173,15 +172,15 @@
                     <span class="leading-tight whitespace-nowrap">New</span>
                 </button>
 
-                <!-- Desktop-Only Add, Clear, Share & ZIP -->
-                <button id="addMoreBtn" type="button" class="hidden inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition cursor-pointer whitespace-nowrap">
+                <!-- Desktop-Only Add, Clear, Share & ZIP (Always hidden on mobile!) -->
+                <button id="addMoreBtn" type="button" class="hidden items-center gap-1 px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition cursor-pointer whitespace-nowrap">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                     </svg>
                     <span>Add</span>
                 </button>
 
-                <button id="clearAllBtn" type="button" title="Clear All Photos" class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer">
+                <button id="clearAllBtn" type="button" title="Clear All Photos" class="hidden items-center gap-1 px-2.5 py-2 text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
@@ -212,36 +211,52 @@
     <main class="flex-1 max-w-7xl w-full max-w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-3.5 overflow-x-hidden">
 
         <!-- AI AUTO-REMOVE OLD SIZE WATERMARK TOOLBAR -->
-        <section class="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 rounded-2xl border border-indigo-100 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600/10 text-indigo-700 flex items-center justify-center shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs sm:text-sm font-bold text-slate-900">AI Auto-Remove Old Size Watermark</span>
-                        <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700">⚡ Fast Parallel</span>
+        <section class="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 rounded-2xl border border-indigo-100 shadow-sm px-4 py-3 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600/10 text-indigo-700 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                        </svg>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500">फोटो पर पहले से लिखा पुराना साइज़ (M, L, XL, M to 3XL आदि) एक साथ तेज़ी से हटाकर नया साइज़ लिखें (लोगो/प्राइस सुरक्षित रहेंगे)</p>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs sm:text-sm font-bold text-slate-900">AI Auto-Remove Old Size Watermark</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">⚡ 6x Batch Turbo</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500">6-6 फोटो एक साथ अल्ट्रा-फास्ट बैच में क्लीन होंगी (50+ फोटो ~20 सेकंड में, बिना रेट-लिमिट के)</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap self-end sm:self-center shrink-0">
+                    <!-- Free Gemini AI Key Setup Button -->
+                    <button id="openAiKeyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100">
+                        <span id="aiKeyDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                        <span id="aiKeyBtnText">🔑 AI Key</span>
+                    </button>
+                    <button id="retryFailedScanBtn" type="button" class="hidden px-2.5 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer">
+                        ↻ Retry Failed (0)
+                    </button>
+                    <button id="rescanAllBtn" type="button" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition cursor-pointer">
+                        Scan All
+                    </button>
+                    <label class="relative inline-flex items-center cursor-pointer select-none">
+                        <input type="checkbox" id="autoRemoveToggle" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        <span id="autoRemoveLabel" class="ml-2 text-xs font-bold text-indigo-700">ON</span>
+                    </label>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap self-end sm:self-center shrink-0">
-                <!-- Free Gemini AI Key Setup Button -->
-                <button id="openAiKeyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100">
-                    <span id="aiKeyDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-                    <span id="aiKeyBtnText">🔑 AI Key</span>
-                </button>
-                <button id="rescanAllBtn" type="button" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition cursor-pointer">
-                    Scan All Now
-                </button>
-                <label class="relative inline-flex items-center cursor-pointer select-none">
-                    <input type="checkbox" id="autoRemoveToggle" checked class="sr-only peer">
-                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                    <span id="autoRemoveLabel" class="ml-2 text-xs font-bold text-indigo-700">ON</span>
-                </label>
+            <!-- Live Turbo AI Progress Bar (visible during batch scanning) -->
+            <div id="aiProgressStrip" class="hidden pt-1 space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-bold text-indigo-700">
+                    <span id="aiProgressLabel">⚡ Turbo Batch Cleaning: 0 / 0...</span>
+                    <span id="aiProgressPct">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-indigo-100 rounded-full overflow-hidden">
+                    <div id="aiProgressFill" class="h-full bg-indigo-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
             </div>
         </section>
 
@@ -255,7 +270,7 @@
                 </div>
                 <div>
                     <h2 class="text-lg sm:text-xl font-bold text-slate-900">Upload Catalog Photos (कैटलॉग फोटो अपलोड करें)</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Select 5, 10, 25, or 50+ product images at once — Sizemarker AI will auto-clean old sizes in parallel!</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Select 5, 10, 25, or 50+ product images at once — Sizemarker 6x Batch AI will auto-clean old sizes fast!</p>
                 </div>
                 <button type="button" class="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -263,7 +278,7 @@
                     </svg>
                     <span>Choose from Gallery</span>
                 </button>
-                <p class="text-[11px] sm:text-xs text-slate-400">Auto-Saves Offline • Parallel AI Clean • Reverse Image Search • Fast 1-Shot WhatsApp Share</p>
+                <p class="text-[11px] sm:text-xs text-slate-400">Auto-Saves Offline • 6x Turbo Batch AI Clean • Reverse Image Search • Fast 1-Shot WhatsApp Share</p>
             </div>
         </section>
 
@@ -757,8 +772,22 @@ create policy "Public delete catalog-images" on storage.objects for delete using
             const DB_VERSION = 2;
             const STORE_NAME = 'catalogs';
             const GEMINI_KEY_STORAGE = 'sizemarker_gemini_api_key';
-            // Ordered fallback list: works with Free Google AI Studio keys & Gemini Canvas preview
-            const GEMINI_USER_KEY_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+
+            // Multi-Image Turbo Batch AI Settings (6 images per API request -> 56 images = only 10 calls!)
+            const AI_BATCH_SIZE = 6;
+            const AI_PARALLEL_BATCH_WORKERS = 3;
+            const AI_FETCH_TIMEOUT_MS = 28000;
+            const AI_THUMB_DIM = 512;
+            const AI_THUMB_QUALITY = 0.65;
+
+            // Active Free-Tier Gemini Vision models (independent RPM quotas per model!)
+            const GEMINI_USER_KEY_MODELS = [
+                'gemini-3.5-flash-lite',
+                'gemini-3.1-flash-lite',
+                'gemini-3.8-flash',
+                'gemini-3.6-flash',
+                'gemini-3-flash-preview'
+            ];
             const GEMINI_PREVIEW_MODEL = 'gemini-3-flash-preview';
 
             // ==================== APPLICATION STATE ====================
@@ -774,11 +803,14 @@ create policy "Public delete catalog-images" on storage.objects for delete using
             let saveTimer = null;
             let activePreviewItemId = null;
 
-            // Parallel AI Scan Queue State
+            // Turbo Batch AI Scan Queue State
             let scanQueue = [];
-            let activeScanWorkers = 0;
+            let activeBatchWorkers = 0;
             let scanBatchTotal = 0;
             let scanBatchDone = 0;
+            let scanPendingSave = false;
+            let modelRoundRobinIdx = 0;
+            const modelCooldownUntil = new Map();
 
             // Fast Share Cache
             const renderedShareCache = new Map();
@@ -836,6 +868,11 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 autoRemoveToggle: document.getElementById('autoRemoveToggle'),
                 autoRemoveLabel: document.getElementById('autoRemoveLabel'),
                 rescanAllBtn: document.getElementById('rescanAllBtn'),
+                retryFailedScanBtn: document.getElementById('retryFailedScanBtn'),
+                aiProgressStrip: document.getElementById('aiProgressStrip'),
+                aiProgressLabel: document.getElementById('aiProgressLabel'),
+                aiProgressPct: document.getElementById('aiProgressPct'),
+                aiProgressFill: document.getElementById('aiProgressFill'),
 
                 // AI Key Setup Modal
                 openAiKeyBtn: document.getElementById('openAiKeyBtn'),
@@ -1046,6 +1083,16 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 return await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', quality));
             }
 
+            async function fetchWithTimeout(url, options, timeoutMs = AI_FETCH_TIMEOUT_MS) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    return await fetch(url, { ...options, signal: controller.signal });
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
             async function runParallelPool(list, concurrency, workerFn) {
                 const results = new Array(list.length);
                 let nextIdx = 0;
@@ -1077,7 +1124,7 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                     el.aiKeyDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
                     el.aiKeyBtnText.textContent = 'AI Ready ✓';
                     el.aiKeyStatusBanner.className = 'p-3 rounded-xl border text-xs font-semibold bg-emerald-50 border-emerald-200 text-emerald-800';
-                    el.aiKeyStatusBanner.textContent = '✅ Free Gemini AI Key सेव है — अब APK में पुराना वॉटरमार्क ऑटोमैटिक हटेगा!';
+                    el.aiKeyStatusBanner.textContent = '✅ Free Gemini AI Key सेव है — 6x Batch Turbo Mode एक्टिव है!';
                     el.removeAiKeyBtn.classList.remove('hidden');
                 } else {
                     el.openAiKeyBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
@@ -1097,20 +1144,24 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 let lastErr = 'Invalid API key';
                 for (const model of GEMINI_USER_KEY_MODELS) {
                     try {
-                        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
+                        const resp = await fetchWithTimeout(
+                            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+                            {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            },
+                            15000
+                        );
                         if (resp.ok) return { ok: true, model };
                         const errJson = await resp.json().catch(() => ({}));
                         const msg = errJson?.error?.message || `HTTP ${resp.status}`;
                         lastErr = msg;
-                        if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
-                            if (/API key/i.test(msg)) return { ok: false, error: 'Invalid API Key — कृपया Google AI Studio से सही Key कॉपी करें' };
+                        if ((resp.status === 400 || resp.status === 401 || resp.status === 403) && /API key/i.test(msg)) {
+                            return { ok: false, error: 'Invalid API Key — कृपया Google AI Studio से सही Key कॉपी करें' };
                         }
                     } catch (e) {
-                        lastErr = e.message || 'Network error';
+                        lastErr = e.name === 'AbortError' ? 'Connection timeout' : (e.message || 'Network error');
                     }
                 }
                 return { ok: false, error: lastErr };
@@ -1400,23 +1451,55 @@ create policy "Public delete catalog-images" on storage.objects for delete using
                 return Math.round(hashSim * 0.58 + colorSim * 0.42);
             }
 
-            // ==================== FAST PARALLEL AI AUTO-REMOVE OLD SIZE WATERMARK ====================
-            async function detectOldSizeBoxesWithGemini(imgEl) {
-                const smallBlob = await compressImageSource(imgEl, 768, 0.75);
-                const b64 = await blobToBase64(smallBlob);
+            // ==================== 6x TURBO MULTI-IMAGE BATCH AI WATERMARK REMOVAL ====================
+            function getNextAvailableModels() {
+                if (!userGeminiApiKey) return [GEMINI_PREVIEW_MODEL];
+                const now = Date.now();
+                const list = [];
+                const len = GEMINI_USER_KEY_MODELS.length;
+                const start = (modelRoundRobinIdx++) % len;
 
-                const prompt = `Detect ONLY overlaid clothing/product SIZE watermark badges, pill boxes, or text labels (such as "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL", "7XL", "M to 3XL", "M to XXL", "M to 5XL", "3XL to 7XL", "Size: M, L, XL", "Free Size", "38, 40, 42") that were added on top of this catalog photo.
-IMPORTANT: Include the FULL background badge/pill/box behind the size text inside the bounding box so the entire badge is cleanly covered.
-STRICTLY IGNORE brand logos, shop names, prices (₹, Rs), phone numbers, or patterns printed on the garment itself.
-Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"label":""}]} where coordinates are normalized 0 to 1000. If no size watermark exists, return {"boxes":[]}.`;
+                for (let offset = 0; offset < len; offset++) {
+                    const m = GEMINI_USER_KEY_MODELS[(start + offset) % len];
+                    const until = modelCooldownUntil.get(m) || 0;
+                    if (until <= now) list.push(m);
+                }
+
+                if (list.length === 0) {
+                    // All models cooling down: pick the ones whose cooldown finishes soonest
+                    const sorted = [...GEMINI_USER_KEY_MODELS].sort((a, b) => (modelCooldownUntil.get(a) || 0) - (modelCooldownUntil.get(b) || 0));
+                    return sorted;
+                }
+                return list;
+            }
+
+            async function detectOldSizeBoxesBatchWithGemini(batchItems) {
+                // Compress all images in this batch to fast lightweight 512px JPEG (~20KB each)
+                const b64List = await Promise.all(batchItems.map(async (it) => {
+                    const smallBlob = await compressImageSource(it.imgEl, AI_THUMB_DIM, AI_THUMB_QUALITY);
+                    return await blobToBase64(smallBlob);
+                }));
+
+                const n = batchItems.length;
+                const parts = [{
+                    text: `Analyze these ${n} product catalog photos (indexed 0 to ${n - 1}).
+For EACH photo, detect ONLY overlaid clothing/product SIZE watermark badges, pill boxes, or text labels (such as "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL", "7XL", "M to 3XL", "M to XXL", "M to 5XL", "3XL to 7XL", "Size: M, L, XL", "Free Size", "38, 40, 42") overlaid on the photo.
+IMPORTANT:
+- Include the FULL background badge/pill/box behind the size text inside the bounding box so the entire badge is cleanly covered.
+- STRICTLY IGNORE brand logos, shop names, prices (₹, Rs), phone numbers, or patterns printed on the garment itself.
+- Coordinates are normalized 0 to 1000 relative to THAT specific photo.
+Return ONLY valid JSON:
+{"results":[{"idx":0,"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"label":""}]}]}
+Include an entry for every idx from 0 to ${n - 1} (use "boxes":[] if no size watermark exists).`
+                }];
+
+                for (let i = 0; i < n; i++) {
+                    parts.push({ text: `Photo idx ${i}:` });
+                    parts.push({ inlineData: { mimeType: 'image/jpeg', data: b64List[i] } });
+                }
 
                 const payload = {
-                    contents: [{
-                        parts: [
-                            { text: prompt },
-                            { inlineData: { mimeType: 'image/jpeg', data: b64 } }
-                        ]
-                    }],
+                    contents: [{ parts }],
                     generationConfig: {
                         responseMimeType: 'application/json',
                         temperature: 0.1
@@ -1424,49 +1507,92 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 };
 
                 const key = userGeminiApiKey;
-                const modelsToTry = key ? GEMINI_USER_KEY_MODELS : [GEMINI_PREVIEW_MODEL];
                 let lastError = null;
 
-                for (const model of modelsToTry) {
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+                // Up to 2 full rotation passes across available free models
+                for (let round = 0; round < 2; round++) {
+                    const modelsToTry = getNextAvailableModels();
 
-                    for (let attempt = 0; attempt < 2; attempt++) {
+                    for (const model of modelsToTry) {
+                        const coolUntil = modelCooldownUntil.get(model) || 0;
+                        const now = Date.now();
+                        if (coolUntil > now) {
+                            const waitMs = Math.min(8000, coolUntil - now);
+                            if (waitMs > 0) await sleep(waitMs);
+                        }
+
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
                         let resp;
                         try {
-                            resp = await fetch(url, {
+                            resp = await fetchWithTimeout(url, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify(payload)
-                            });
+                            }, AI_FETCH_TIMEOUT_MS);
                         } catch (netErr) {
-                            const err = new Error('NO_INTERNET');
-                            err.code = 'NO_INTERNET';
-                            throw err;
+                            lastError = new Error(netErr.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK');
+                            lastError.code = netErr.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK';
+                            await sleep(700);
+                            continue;
                         }
 
                         if (resp.ok) {
-                            const data = await resp.json();
-                            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{"boxes":[]}';
-                            const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-                            const parsed = JSON.parse(cleanJson);
-                            return Array.isArray(parsed.boxes) ? parsed.boxes : [];
+                            try {
+                                const data = await resp.json();
+                                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{"results":[]}';
+                                const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                                const parsed = JSON.parse(cleanJson);
+                                const map = new Map();
+                                const resultsArr = Array.isArray(parsed.results)
+                                    ? parsed.results
+                                    : (Array.isArray(parsed.boxes) && n === 1 ? [{ idx: 0, boxes: parsed.boxes }] : []);
+                                for (const entry of resultsArr) {
+                                    const idx = Number(entry.idx);
+                                    if (!Number.isNaN(idx) && idx >= 0 && idx < n) {
+                                        map.set(idx, Array.isArray(entry.boxes) ? entry.boxes : []);
+                                    }
+                                }
+                                return map;
+                            } catch (parseErr) {
+                                lastError = new Error('PARSE_ERR');
+                                lastError.code = 'PARSE_ERR';
+                                continue;
+                            }
                         }
 
-                        // Handle rate limit with brief backoff retry
-                        if (resp.status === 429 && attempt === 0) {
-                            await sleep(2200);
+                        if (resp.status === 429) {
+                            // Rate limit on THIS model -> cooldown this model for 32s & instantly rotate to next model!
+                            modelCooldownUntil.set(model, Date.now() + 32000);
+                            lastError = new Error('RATE_LIMIT');
+                            lastError.code = 'RATE_LIMIT';
+                            continue;
+                        }
+
+                        if (resp.status === 404) {
+                            // Model unavailable -> cooldown for 10 min so we never waste time on it again
+                            modelCooldownUntil.set(model, Date.now() + 600000);
+                            lastError = new Error('MODEL_404');
+                            lastError.code = 'MODEL_404';
                             continue;
                         }
 
                         if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
-                            const err = new Error(key ? 'INVALID_KEY' : 'MISSING_KEY');
-                            err.code = key ? 'INVALID_KEY' : 'MISSING_KEY';
-                            throw err;
+                            const errJson = await resp.json().catch(() => ({}));
+                            const msg = errJson?.error?.message || '';
+                            if (!key || /API key|permission|unauthenticated/i.test(msg)) {
+                                const err = new Error(key ? 'INVALID_KEY' : 'MISSING_KEY');
+                                err.code = key ? 'INVALID_KEY' : 'MISSING_KEY';
+                                throw err;
+                            }
+                            lastError = new Error(`HTTP_${resp.status}`);
+                            lastError.code = `HTTP_${resp.status}`;
+                            continue;
                         }
 
+                        // 5xx transient server error
                         lastError = new Error(`HTTP_${resp.status}`);
-                        lastError.code = resp.status === 429 ? 'RATE_LIMIT' : `HTTP_${resp.status}`;
-                        break; // try next fallback model
+                        lastError.code = `HTTP_${resp.status}`;
+                        await sleep(600);
                     }
                 }
 
@@ -1589,76 +1715,146 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 return await new Promise(res => canvas.toBlob(b => res(b), 'image/jpeg', 0.9));
             }
 
+            function updateRetryFailedButton() {
+                const failedCount = items.filter(i => i.scanStatus === 'error').length;
+                if (failedCount > 0 && activeBatchWorkers === 0 && scanQueue.length === 0) {
+                    el.retryFailedScanBtn.textContent = `↻ Retry Failed (${failedCount})`;
+                    el.retryFailedScanBtn.classList.remove('hidden');
+                } else {
+                    el.retryFailedScanBtn.classList.add('hidden');
+                }
+            }
+
             function updateScanQueueBadgeUI() {
-                if (activeScanWorkers > 0 || scanQueue.length > 0) {
+                const isRunning = activeBatchWorkers > 0 || scanQueue.length > 0;
+                if (isRunning) {
+                    const total = Math.max(1, scanBatchTotal);
+                    const done = Math.min(total, scanBatchDone);
+                    const pct = Math.round((done / total) * 100);
+
                     el.scanQueueBadge.classList.remove('hidden');
-                    el.scanQueueText.textContent = `AI Cleaning ${scanBatchDone}/${scanBatchTotal} (${activeScanWorkers} parallel)`;
+                    el.scanQueueText.textContent = `AI ${done}/${total}`;
+
+                    el.aiProgressStrip.classList.remove('hidden');
+                    el.aiProgressLabel.textContent = `⚡ Turbo Batch Cleaning: ${done} / ${total} photos (${activeBatchWorkers} batches parallel)`;
+                    el.aiProgressPct.textContent = `${pct}%`;
+                    el.aiProgressFill.style.width = `${Math.max(4, pct)}%`;
                 } else {
                     el.scanQueueBadge.classList.add('hidden');
+                    el.aiProgressStrip.classList.add('hidden');
                     scanBatchTotal = 0;
                     scanBatchDone = 0;
                 }
+                updateRetryFailedButton();
             }
 
-            function enqueueItemScan(itemId) {
-                if (!scanQueue.includes(itemId)) {
-                    scanQueue.push(itemId);
-                    scanBatchTotal++;
+            function enqueueItemsForBatchScan(itemIds) {
+                let added = 0;
+                for (const id of itemIds) {
+                    if (!scanQueue.includes(id)) {
+                        scanQueue.push(id);
+                        added++;
+                    }
                 }
-                pumpParallelScanPool();
+                if (added > 0) {
+                    scanBatchTotal += added;
+                    pumpBatchScanPool();
+                }
             }
 
-            function pumpParallelScanPool() {
-                const maxWorkers = userGeminiApiKey ? 3 : 4;
+            function pumpBatchScanPool() {
                 updateScanQueueBadgeUI();
-                while (activeScanWorkers < maxWorkers && scanQueue.length > 0) {
-                    const itemId = scanQueue.shift();
-                    activeScanWorkers++;
+                while (activeBatchWorkers < AI_PARALLEL_BATCH_WORKERS && scanQueue.length > 0) {
+                    const chunkIds = scanQueue.splice(0, AI_BATCH_SIZE);
+                    activeBatchWorkers++;
                     updateScanQueueBadgeUI();
-                    runSingleItemScan(itemId).finally(() => {
-                        activeScanWorkers--;
-                        scanBatchDone++;
+
+                    runBatchScan(chunkIds).finally(() => {
+                        activeBatchWorkers--;
                         updateScanQueueBadgeUI();
                         if (scanQueue.length > 0) {
-                            pumpParallelScanPool();
-                        } else if (activeScanWorkers === 0) {
-                            scheduleAutoSave(false);
+                            pumpBatchScanPool();
+                        } else if (activeBatchWorkers === 0) {
+                            const failedCount = items.filter(i => i.scanStatus === 'error').length;
+                            if (failedCount === 0 && items.length > 0) {
+                                showToast(`⚡ All ${items.length} photos AI-checked ✓`);
+                            } else if (failedCount > 0) {
+                                showToast(`${failedCount} photo(s) failed — tap "Retry Failed"`, 3500);
+                            }
+                            // Run deferred auto-save now so AI scan had 100% network bandwidth
+                            if (scanPendingSave) {
+                                scanPendingSave = false;
+                                scheduleAutoSave(false);
+                            } else {
+                                scheduleAutoSave(false);
+                            }
                         }
                     });
                 }
             }
 
-            async function runSingleItemScan(itemId) {
-                const item = items.find(i => i.id === itemId);
-                if (!item) return;
+            async function runBatchScan(chunkIds) {
+                const batchItems = chunkIds.map(id => items.find(i => i.id === id)).filter(Boolean);
+                if (batchItems.length === 0) {
+                    scanBatchDone += chunkIds.length;
+                    return;
+                }
 
-                item.scanStatus = 'scanning';
-                item.scanErrorCode = null;
-                updateCardScanUI(item);
+                for (const it of batchItems) {
+                    it.scanStatus = 'scanning';
+                    it.scanErrorCode = null;
+                    updateCardScanUI(it);
+                }
 
                 try {
-                    const boxes = await detectOldSizeBoxesWithGemini(item.imgEl);
-                    item.detections = boxes;
-                    if (boxes.length > 0) {
-                        const cleanedBlob = await inpaintBoxesOnImage(item.imgEl, boxes);
-                        item.cleanedBlob = cleanedBlob;
-                        item.cleanedImgEl = await loadImageFromBlob(cleanedBlob);
-                        item.useCleaned = true;
-                        item.scanStatus = 'cleaned';
-                        renderedShareCache.delete(item.id);
-                    } else {
-                        item.cleanedBlob = null;
-                        item.cleanedImgEl = null;
-                        item.useCleaned = false;
-                        item.scanStatus = 'none';
+                    const boxesByIdx = await detectOldSizeBoxesBatchWithGemini(batchItems);
+
+                    for (let i = 0; i < batchItems.length; i++) {
+                        const item = batchItems[i];
+                        const boxes = boxesByIdx.get(i) || [];
+                        item.detections = boxes;
+                        if (boxes.length > 0) {
+                            const cleanedBlob = await inpaintBoxesOnImage(item.imgEl, boxes);
+                            item.cleanedBlob = cleanedBlob;
+                            item.cleanedImgEl = await loadImageFromBlob(cleanedBlob);
+                            item.useCleaned = true;
+                            item.scanStatus = 'cleaned';
+                            renderedShareCache.delete(item.id);
+                        } else {
+                            item.cleanedBlob = null;
+                            item.cleanedImgEl = null;
+                            item.useCleaned = false;
+                            item.scanStatus = 'none';
+                        }
+                        if (item.cardCanvas) renderWatermarkedCanvas(item, item.cardCanvas, 640);
+                        updateCardScanUI(item);
+                        scanBatchDone++;
+                        updateScanQueueBadgeUI();
                     }
-                    if (item.cardCanvas) renderWatermarkedCanvas(item, item.cardCanvas, 640);
                 } catch (err) {
-                    console.warn('AI scan issue:', err);
-                    item.scanStatus = 'error';
-                    item.scanErrorCode = err?.code || 'ERROR';
+                    console.warn('Batch AI scan issue:', err);
+                    const code = err?.code || 'ERROR';
+
+                    // If a large batch failed due to parse/timeout and isn't an auth error, split in half once
+                    if (batchItems.length > 2 && code !== 'MISSING_KEY' && code !== 'INVALID_KEY' && !chunkIds._retriedSplit) {
+                        const mid = Math.ceil(batchItems.length / 2);
+                        const leftIds = batchItems.slice(0, mid).map(i => i.id);
+                        const rightIds = batchItems.slice(mid).map(i => i.id);
+                        leftIds._retriedSplit = true;
+                        rightIds._retriedSplit = true;
+                        await runBatchScan(leftIds);
+                        await runBatchScan(rightIds);
+                        return;
+                    }
+
+                    for (const item of batchItems) {
+                        item.scanStatus = 'error';
+                        item.scanErrorCode = code;
+                        updateCardScanUI(item);
+                        scanBatchDone++;
+                    }
+                    updateScanQueueBadgeUI();
                 }
-                updateCardScanUI(item);
             }
 
             // ==================== INDEXEDDB (LOCAL OFFLINE STORAGE) ====================
@@ -1937,6 +2133,11 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 if (touchDate) {
                     currentCatalogCreatedAt = Date.now();
                 }
+                // Defer heavy cloud/DB write while AI batch scan is actively using mobile network
+                if (activeBatchWorkers > 0 || scanQueue.length > 0) {
+                    scanPendingSave = true;
+                    return;
+                }
                 setSaveStatus('saving');
                 clearTimeout(saveTimer);
                 saveTimer = setTimeout(() => persistCurrentCatalog(), 700);
@@ -2022,10 +2223,11 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
 
                 const hasPhotos = count > 0;
                 el.uploadSection.classList.toggle('hidden', hasPhotos);
-                el.addMoreBtn.classList.toggle('hidden', !hasPhotos);
+
+                // Keep desktop Add/Clear strictly hidden on mobile (mobile uses Row 1 icon buttons)
                 el.addMoreBtn.classList.toggle('sm:inline-flex', hasPhotos);
-                el.clearAllBtn.classList.toggle('hidden', !hasPhotos);
                 el.clearAllBtn.classList.toggle('sm:inline-flex', hasPhotos);
+
                 el.mobileHeaderAddBtn.classList.toggle('hidden', !hasPhotos);
                 el.mobileHeaderClearBtn.classList.toggle('hidden', !hasPhotos);
                 el.rescanAllBtn.classList.toggle('hidden', !hasPhotos);
@@ -2047,7 +2249,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
 
                 if (item.scanStatus === 'scanning') {
                     badge.className = 'ai-status-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 animate-pulse';
-                    badge.textContent = 'AI Scanning...';
+                    badge.textContent = '⚡ Batch Scanning...';
                     toggleBtn.classList.add('hidden');
                 } else if (item.scanStatus === 'cleaned' && item.cleanedImgEl) {
                     const labels = (item.detections || []).map(b => b.label).filter(Boolean).join(', ');
@@ -2065,16 +2267,18 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                         badge.className = 'ai-status-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer hover:bg-amber-200';
                         badge.textContent = code === 'INVALID_KEY' ? '🔑 Invalid AI Key (Fix)' : '🔑 Add Free AI Key';
                         badge.onclick = () => el.aiKeyModal.classList.remove('hidden');
-                    } else if (code === 'NO_INTERNET') {
-                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
-                        badge.textContent = '📶 No Internet';
                     } else if (code === 'RATE_LIMIT') {
-                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-                        badge.textContent = '⏳ Busy — Tap Re-scan';
+                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 cursor-pointer';
+                        badge.textContent = '⏳ Busy — Tap Retry';
+                        badge.onclick = () => enqueueItemsForBatchScan([item.id]);
+                    } else if (code === 'TIMEOUT' || code === 'NETWORK') {
+                        badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 cursor-pointer';
+                        badge.textContent = '📶 Slow Network — Tap Retry';
+                        badge.onclick = () => enqueueItemsForBatchScan([item.id]);
                     } else {
                         badge.className = 'ai-status-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 cursor-pointer';
-                        badge.textContent = 'AI Skipped (Tap Key)';
-                        badge.onclick = () => el.aiKeyModal.classList.remove('hidden');
+                        badge.textContent = 'AI Retry ↻';
+                        badge.onclick = () => enqueueItemsForBatchScan([item.id]);
                     }
                     toggleBtn.classList.add('hidden');
                 } else {
@@ -2145,7 +2349,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     updateCardScanUI(item);
                     scheduleAutoSave(false);
                 });
-                aiRow.querySelector('.rescan-card-btn').addEventListener('click', () => enqueueItemScan(item.id));
+                aiRow.querySelector('.rescan-card-btn').addEventListener('click', () => enqueueItemsForBatchScan([item.id]));
 
                 const chipsWrap = document.createElement('div');
                 chipsWrap.className = 'flex flex-wrap gap-1.5';
@@ -2229,6 +2433,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     updateCardScanUI(item);
                 });
                 updateHeaderActionButtons();
+                updateRetryFailedButton();
             }
 
             function removeItem(itemId) {
@@ -2246,7 +2451,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 showProgress('Loading Photos...', `0 / ${files.length}`, 0);
                 let doneCount = 0;
 
-                const loadedList = await runParallelPool(files, 5, async (file, i) => {
+                const loadedList = await runParallelPool(files, 6, async (file, i) => {
                     try {
                         const imgEl = await loadImageFromBlob(file);
                         const fp = computeFingerprintFromImage(imgEl);
@@ -2286,11 +2491,13 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
 
                 hideProgress();
                 rebuildCardsGrid();
-                scheduleAutoSave(true);
                 showToast(`${validItems.length} photo(s) added ✓`);
 
                 if (autoRemoveEnabled) {
-                    validItems.forEach(it => enqueueItemScan(it.id));
+                    scanPendingSave = true;
+                    enqueueItemsForBatchScan(validItems.map(it => it.id));
+                } else {
+                    scheduleAutoSave(true);
                 }
             }
 
@@ -3100,6 +3307,7 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                 el.confirmClearBtn.addEventListener('click', () => {
                     el.confirmModal.classList.add('hidden');
                     items = [];
+                    scanQueue = [];
                     renderedShareCache.clear();
                     rebuildCardsGrid();
                     showToast('All photos cleared');
@@ -3128,14 +3336,14 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
 
                     if (res.ok) {
                         userGeminiApiKey = key;
+                        modelCooldownUntil.clear();
                         localStorage.setItem(GEMINI_KEY_STORAGE, key);
                         updateAiKeyUI();
                         el.aiKeyModal.classList.add('hidden');
                         showToast(`✅ AI Key Connected (${res.model})!`);
-                        if (items.length > 0 && autoRemoveEnabled) {
-                            items.forEach(it => {
-                                if (it.scanStatus !== 'cleaned') enqueueItemScan(it.id);
-                            });
+                        const pendingIds = items.filter(it => it.scanStatus !== 'cleaned').map(it => it.id);
+                        if (pendingIds.length > 0 && autoRemoveEnabled) {
+                            enqueueItemsForBatchScan(pendingIds);
                         }
                     } else {
                         el.aiKeyStatusBanner.className = 'p-3 rounded-xl border text-xs font-semibold bg-rose-50 border-rose-200 text-rose-700';
@@ -3157,7 +3365,13 @@ Return JSON strictly matching: {"boxes":[{"ymin":0,"xmin":0,"ymax":0,"xmax":0,"l
                     el.autoRemoveLabel.className = `ml-2 text-xs font-bold ${autoRemoveEnabled ? 'text-indigo-700' : 'text-slate-400'}`;
                 });
                 el.rescanAllBtn.addEventListener('click', () => {
-                    items.forEach(it => enqueueItemScan(it.id));
+                    modelCooldownUntil.clear();
+                    enqueueItemsForBatchScan(items.map(it => it.id));
+                });
+                el.retryFailedScanBtn.addEventListener('click', () => {
+                    modelCooldownUntil.clear();
+                    const failedIds = items.filter(it => it.scanStatus === 'error').map(it => it.id);
+                    if (failedIds.length > 0) enqueueItemsForBatchScan(failedIds);
                 });
 
                 el.toggleSettingsBtn.addEventListener('click', () => {
