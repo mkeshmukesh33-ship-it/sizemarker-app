@@ -1,0 +1,9 @@
+{
+  "appId": "com.sizemarker.app",
+  "appName": "Sizemarker",
+  "webDir": "www",
+  "server": {
+    "url": "https://sizemarker.netlify.app",
+    "cleartext": false
+  }
+}
